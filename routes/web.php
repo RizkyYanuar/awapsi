@@ -30,3 +30,4 @@ Route::middleware(['auth', 'can:pengguna-aktif'])->group(function () {
 require __DIR__.'/match-summary.php';
 require __DIR__.'/surat-tugas.php';
 require __DIR__.'/laporan-khusus.php';
+require __DIR__.'/wasit.php';
