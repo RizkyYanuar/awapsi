@@ -12,13 +12,27 @@ use Illuminate\Validation\Rule;
 
 class VerifikasiSuratController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $suratList = SuratTugas::with('pembuat')->withCount('penugasan')
-            ->where('status_surat', 'Diajukan')
-            ->oldest('updated_at')->orderBy('id')->paginate(10);
+        $perPage = $this->resolvePerPage($request);
+        $search = $this->resolveSearch($request);
 
-        return view('verifikasi.index', compact('suratList'));
+        $menungguQuery = SuratTugas::with(['pembuat', 'penugasan.wasit.user'])
+            ->whereIn('status_surat', SuratTugas::STATUS_VERIFIKASI);
+
+        if ($search !== null) {
+            $menungguQuery->where(function ($q) use ($search) {
+                $q->where('nama_pertandingan', 'like', "%{$search}%")
+                    ->orWhere('tujuan_penugasan', 'like', "%{$search}%")
+                    ->orWhere('tempat_penugasan', 'like', "%{$search}%")
+                    ->orWhereHas('pembuat', fn ($uq) => $uq->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('penugasan.wasit.user', fn ($uq) => $uq->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        $suratMenunggu = $menungguQuery->oldest('updated_at')->orderBy('id')->paginate($perPage)->withQueryString();
+
+        return view('verifikasi.index', compact('suratMenunggu', 'perPage'));
     }
 
     public function show(SuratTugas $suratTugas): View
@@ -27,7 +41,7 @@ class VerifikasiSuratController extends Controller
         abort_if($suratTugas->status_surat === 'Draft', 403);
         $suratTugas->load(['pembuat', 'penugasan.wasit.user', 'verifikasi.verifikator']);
 
-        return view('surat_tugas.show', ['suratTugas' => $suratTugas, 'pemeriksaan' => true]);
+        return view($suratTugas->bisaDiverifikasi() ? 'verifikasi.show' : 'surat_tugas.show', compact('suratTugas'));
     }
 
     public function proses(Request $request, SuratTugas $suratTugas, SuratTugasService $service): RedirectResponse

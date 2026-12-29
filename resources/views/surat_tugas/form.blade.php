@@ -1,4 +1,4 @@
-<div class="max-w-5xl rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
+<div class="max-w-5xl aw-panel p-4 sm:p-6">
     <form method="POST" action="{{ $suratTugas ? route('surat-tugas.update', $suratTugas) : route('surat-tugas.store') }}" class="space-y-6">
         @csrf
         @if($suratTugas?->status_surat === 'Perlu Revisi')
@@ -48,7 +48,7 @@
             </div>
 
             <div id="nb-tanggal" role="status" class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-                Isi tanggal mulai dan selesai untuk melihat ketersediaan wasit.
+                <strong>NB:</strong> Harap isi <strong>Tanggal Pertandingan Dimulai</strong> dan <strong>Tanggal Pertandingan Berakhir</strong> terlebih dahulu sebelum memilih wasit. Pilihan wasit akan aktif otomatis setelah rentang tanggal diisi.
             </div>
 
             <div id="penugasan-container" class="space-y-3">
@@ -82,10 +82,10 @@
 
         <div class="flex flex-col-reverse sm:flex-row sm:flex-wrap sm:items-center sm:justify-end gap-2.5 pt-4 border-t border-[#E2E8F0]">
             <a href="{{ $suratTugas ? route('surat-tugas.show', $suratTugas) : route('surat-tugas.index') }}" class="btn-secondary w-full sm:w-auto">Batal</a>
-            <button type="submit" id="simpan" disabled name="aksi" value="draft" class="btn-secondary disabled:opacity-50 w-full sm:w-auto">{{ $suratTugas ? 'Simpan Perubahan' : 'Simpan sebagai Draft' }}</button>
+            <button type="submit" id="simpan" disabled name="aksi" value="draft" class="btn-secondary w-full sm:w-auto">{{ $suratTugas ? 'Simpan Perubahan' : 'Simpan sebagai Draft' }}</button>
             <button type="submit" id="ajukan" disabled name="aksi" value="ajukan"
                 onclick="return confirm('Simpan dan ajukan surat kepada Ketua? Surat tidak dapat diubah selama pemeriksaan.')"
-                class="btn-primary disabled:opacity-50 w-full sm:w-auto">Simpan dan Ajukan ke Ketua</button>
+                class="btn-primary w-full sm:w-auto">Simpan &amp; Langsung Ajukan ke Ketua</button>
         </div>
     </form>
 </div>
@@ -96,6 +96,7 @@
     const mulai = document.getElementById('tanggal_mulai');
     const selesai = document.getElementById('tanggal_selesai');
     const pesan = document.getElementById('nb-tanggal');
+    const petunjuk = pesan.cloneNode(true);
     const daftar = document.getElementById('penugasan-container');
     const ajukan = document.getElementById('ajukan');
     const simpan = document.getElementById('simpan');
@@ -136,12 +137,14 @@
         daftar.querySelectorAll('.wasit-select').forEach(el => {
             el.dataset.selected = el.value || el.dataset.selected;
             el.disabled = true;
-            el.replaceChildren(new Option('Pilihan belum tersedia', ''));
+            el.replaceChildren(new Option('-- Isi rentang tanggal terlebih dahulu --', ''));
         });
         if (!mulai.value || !selesai.value || selesai.value < mulai.value) {
-            pesan.textContent = mulai.value && selesai.value
-                ? 'Tanggal selesai tidak boleh mendahului tanggal mulai.'
-                : 'Isi tanggal mulai dan selesai untuk melihat ketersediaan wasit.';
+            if (mulai.value && selesai.value) {
+                pesan.textContent = 'Tanggal selesai tidak boleh mendahului tanggal mulai.';
+            } else {
+                pesan.replaceChildren(...petunjuk.cloneNode(true).childNodes);
+            }
             return;
         }
         pesan.textContent = 'Memeriksa ketersediaan wasit…';

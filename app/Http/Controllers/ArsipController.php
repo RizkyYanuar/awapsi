@@ -89,7 +89,7 @@ class ArsipController extends Controller
             'q' => ['nullable', 'string', 'max:200'],
             'nomor' => ['nullable', 'string', 'max:100'],
             'tanggal' => ['nullable', 'date_format:Y-m-d'],
-            'per_page' => ['nullable', 'integer', Rule::in([10, 25, 50])],
+            'per_page' => ['nullable', 'integer', Rule::in(self::ALLOWED_PER_PAGE)],
         ];
         if (! $request->user()->isWasit()) {
             $rules['status'] = ['nullable', Rule::in(self::STATUS)];
@@ -111,8 +111,8 @@ class ArsipController extends Controller
 
     private function daftarWasit(): \Illuminate\Support\Collection
     {
-        return Wasit::join('users', 'users.id', '=', 'wasit.user_id')
-            ->orderBy('users.name')->pluck('users.name', 'wasit.id');
+        return Wasit::with('user:id,name')->join('users', 'users.id', '=', 'wasit.user_id')
+            ->orderBy('users.name')->get(['wasit.id', 'wasit.user_id']);
     }
 
     private function filterSurat(Builder $surat, array $filter): void

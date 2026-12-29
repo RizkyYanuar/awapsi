@@ -1,48 +1,157 @@
 @extends('layouts.app')
-@section('title', 'Surat Penugasan')
-@section('page-title', 'Surat Penugasan')
+
+@section('title', auth()->user()->isWasit() ? 'Surat Tugas Saya' : 'Surat Penugasan')
+@section('page-title', auth()->user()->isWasit() ? 'Surat Tugas Saya' : 'Surat Penugasan')
+
+@section('breadcrumb')
+    <span>/</span>
+    <span class="text-[#172B21] font-medium">{{ auth()->user()->isWasit() ? 'Surat Tugas Saya' : 'Surat Penugasan' }}</span>
+@endsection
+
 @section('content')
-<div class="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="font-bold text-lg">Surat penugasan ({{ $suratList->total() }})</h1>
-        <a class="btn-primary" href="{{ route('surat-tugas.create') }}">Buat Surat Tugas</a>
-    </div>
-    <form action="{{ route('surat-tugas.index') }}" class="my-5 flex flex-wrap items-center gap-2">
-        <input type="search" name="q" class="aw-input flex-1 min-w-0" value="{{ $q }}" aria-label="Cari surat" placeholder="Nomor surat, pertandingan, lokasi, atau wasit">
-        <button class="btn-secondary">Cari</button>
-        @if($q !== '')
-            <a class="text-sm underline" href="{{ route('surat-tugas.index') }}">Hapus filter</a>
-        @endif
-    </form>
-    <div class="divide-y divide-slate-200">
-        @forelse($suratList as $surat)
-            <div class="flex flex-wrap items-center justify-between gap-3 py-4">
-                <div class="min-w-0 break-words">
-                    <h2 class="font-semibold text-green-900">{{ $surat->nama_pertandingan }}</h2>
-                    <p class="text-sm text-slate-600">{{ $surat->tempat_penugasan }} · {{ $surat->penugasan_count }} wasit</p>
-                    <p class="text-sm">@include('surat_tugas.jadwal')</p>
-                </div>
-                <div class="flex flex-wrap gap-3 items-center text-sm">
-                    <span>{{ $surat->status_surat }}</span>
-                    @include('surat_tugas.aksi_pdf')
-                    <a class="text-green-800 underline" href="{{ route('surat-tugas.show', $surat) }}">Lihat detail</a>
-                    @include('surat_tugas.aksi', ['suratTugas' => $surat])
-                </div>
+<div class="space-y-6">
+    @can('manager')
+        {{-- Baris Header & Ringkasan Status Dokumen --}}
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="px-2.5 py-1 rounded border border-[#E2E8F0] bg-white text-[#172B21]">
+                    Perlu Revisi: <strong class="text-rose-700 tabular-nums">{{ $pipelineCounts['Perlu Revisi'] }}</strong>
+                </span>
+                <span class="px-2.5 py-1 rounded border border-[#E2E8F0] bg-white text-[#172B21]">
+                    Draft: <strong class="tabular-nums">{{ $pipelineCounts['Draft'] }}</strong>
+                </span>
+                <span class="px-2.5 py-1 rounded border border-[#E2E8F0] bg-white text-[#172B21]">
+                    Menunggu verifikasi: <strong class="text-[#D4A017] tabular-nums">{{ $pipelineCounts['Diajukan'] }}</strong>
+                </span>
             </div>
-        @empty
-            <p class="py-6 text-sm">{{ $q !== '' ? 'Tidak ada surat yang sesuai dengan pencarian.' : 'Belum ada surat surat penugasan.' }}</p>
-        @endforelse
-    </div>
-    @if($suratList->hasPages())
-        <nav class="flex flex-wrap gap-4 mt-4 text-sm" aria-label="Halaman surat">
-            @if($suratList->previousPageUrl())
-                <a class="underline" href="{{ $suratList->previousPageUrl() }}">Sebelumnya</a>
-            @endif
-            Halaman {{ $suratList->currentPage() }} dari {{ $suratList->lastPage() }}
-            @if($suratList->nextPageUrl())
-                <a class="underline" href="{{ $suratList->nextPageUrl() }}">Berikutnya</a>
-            @endif
-        </nav>
-    @endif
+            <div class="flex flex-wrap gap-2 shrink-0">
+                <a href="{{ route('arsip.surat') }}" class="btn-secondary">Arsip Surat</a>
+                <a href="{{ route('surat-tugas.create') }}" class="btn-primary">+ Buat Surat Tugas</a>
+            </div>
+        </div>
+
+        <x-table-toolbar
+            :action="route('surat-tugas.index')"
+            search-placeholder="Cari nama pertandingan, nomor surat, lokasi, atau wasit..."
+            :per-page="$perPage ?? 10"
+        >
+            <select name="status" class="aw-input min-h-[40px]">
+                <option value="">Semua Status</option>
+                @foreach(['Draft', 'Diajukan', 'Perlu Revisi'] as $st)
+                    <option value="{{ $st }}" @selected(request('status') === $st)>{{ $st }}</option>
+                @endforeach
+            </select>
+        </x-table-toolbar>
+
+        {{-- Register Dokumen Dalam Proses --}}
+        <div class="aw-panel overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-[#E2E8F0]">
+                <h2 class="text-sm font-bold text-[#172B21]">Surat Penugasan Dalam Proses</h2>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="aw-table">
+                    <thead>
+                        <tr>
+                            <th>Pertandingan / Kegiatan</th>
+                            <th>Rentang Tanggal</th>
+                            <th>Stadion / Tempat</th>
+                            <th class="text-center">Wasit</th>
+                            <th>Status</th>
+                            <th class="text-right">Tindakan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($suratAktif as $surat)
+                            <tr>
+                                <td>
+                                    <div class="font-semibold text-[#172B21]">{{ $surat->nama_pertandingan ?? 'Draft #' . $surat->id }}</div>
+                                    @if($surat->status_surat === 'Perlu Revisi' && $surat->verifikasi->isNotEmpty())
+                                        <div class="text-xs text-rose-700 mt-1">Catatan Ketua: {{ $surat->verifikasi->first()->catatan }}</div>
+                                    @endif
+                                </td>
+                                <td class="whitespace-nowrap text-xs text-[#64748B]">
+                                    {{ $surat->tanggal_mulai?->format('d M Y') ?? '-' }} - {{ $surat->tanggal_selesai?->format('d M Y') ?? '-' }}
+                                </td>
+                                <td class="text-xs text-[#64748B]">{{ $surat->tempat_penugasan }}</td>
+                                <td class="text-center tabular-nums text-xs">{{ $surat->penugasan_count }}</td>
+                                <td class="whitespace-nowrap"><x-status-badge :status="$surat->status_surat" /></td>
+                                <td class="text-right whitespace-nowrap space-x-2">
+                                    <a href="{{ route('surat-tugas.show', $surat) }}" class="btn-tertiary">Detail</a>
+                                    @if($surat->bisaDiubah())
+                                        <a href="{{ route('surat-tugas.edit', $surat) }}" class="btn-tertiary text-[#64748B]">Ubah</a>
+                                    @endif
+                                    @if($surat->bisaDiajukan())
+                                        <form method="POST" action="{{ route('surat-tugas.ajukan', $surat) }}" class="inline" onsubmit="return confirm('Ajukan surat ini ke Ketua AWAPSI?')">
+                                            @csrf
+                                            <button type="submit" class="btn-primary py-1 px-2.5 text-xs">Ajukan ke Ketua</button>
+                                        </form>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            @php $hasFilterSurat = request()->filled('q') || request()->filled('status'); @endphp
+                            <tr><td colspan="6"><x-empty-state :title="$hasFilterSurat ? 'Tidak ada data yang sesuai dengan pencarian.' : 'Belum ada data yang tersedia.'" :description="$hasFilterSurat ? 'Ubah kata kunci atau filter status untuk melihat surat lainnya.' : 'Semua surat tugas sudah diterbitkan atau belum ada pengajuan baru.'" /></td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            <x-pagination-footer :paginator="$suratAktif" />
+        </div>
+    @endcan
+
+    @can('wasit')
+        @if(!auth()->user()->wasit)
+            <p class="aw-panel p-5">Profil wasit belum terhubung ke akun Anda. Hubungi Ketua AWAPSI.</p>
+        @endif
+        <x-table-toolbar
+            :action="route('surat-tugas.saya')"
+            search-placeholder="Cari nama pertandingan, nomor surat, atau lokasi..."
+            :per-page="$perPage ?? 10"
+        />
+
+        <div class="aw-panel overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-[#E2E8F0]">
+                <h2 class="text-sm font-bold text-[#172B21]">Daftar Surat Tugas Resmi</h2>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="aw-table">
+                    <thead>
+                        <tr>
+                            <th>Nomor Surat</th>
+                            <th>Nama Pertandingan &amp; Lokasi</th>
+                            <th>Peran Anda</th>
+                            <th>Tanggal Terbit</th>
+                            <th class="text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($suratList as $surat)
+                            <tr>
+                                <td class="font-mono font-normal text-[#172B21] whitespace-nowrap">{{ $surat->nomor_surat }}</td>
+                                <td>
+                                    <div class="font-semibold text-[#172B21]">{{ $surat->nama_pertandingan ?? '-' }}</div>
+                                    <div class="text-xs text-[#64748B]">{{ $surat->tempat_penugasan }}</div>
+                                </td>
+                                <td class="text-xs">
+                                    @foreach($surat->penugasan as $p)
+                                        <div><span class="font-semibold text-[#172B21]">{{ $p->peran_wasit }}</span> ({{ $p->tanggal_kegiatan }})</div>
+                                    @endforeach
+                                </td>
+                                <td class="whitespace-nowrap text-xs text-[#64748B]">{{ $surat->tanggal_terbit?->format('d M Y') ?? '-' }}</td>
+                                <td class="text-right space-x-2 whitespace-nowrap">
+                                    @include('surat_tugas.aksi_pdf')
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5"><x-empty-state :title="request()->filled('q') ? 'Tidak ada data yang sesuai dengan pencarian.' : 'Belum ada data yang tersedia.'" :description="request()->filled('q') ? 'Ubah kata kunci pencarian untuk melihat surat tugas Anda.' : 'Anda belum memiliki surat tugas resmi berstatus Terbit.'" /></td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            <x-pagination-footer :paginator="$suratList" />
+        </div>
+    @endcan
 </div>
 @endsection

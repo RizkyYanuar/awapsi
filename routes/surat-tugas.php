@@ -43,6 +43,7 @@ Route::middleware(['auth', 'can:pengguna-aktif'])->group(function () {
         ->middleware('role:ketua,manager,wasit')->name('riwayat-penugasan.index');
 
     Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi.index');
+    Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'bacaSemua'])->name('notifikasi.read-all');
     Route::post('/notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])
         ->whereUuid('id')->name('notifikasi.baca');
 });

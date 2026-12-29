@@ -1,8 +1,8 @@
 @if($surat->status_surat === 'Terbit')
     @if($surat->file_surat)
-        <a class="btn-secondary" data-pratinjau-surat data-nomor="{{ $surat->nomor_surat }}"
+        <a class="btn-secondary text-xs py-1 px-2" data-pratinjau-surat data-nomor="{{ $surat->nomor_surat }}"
            href="{{ route('surat-tugas.pdf.preview', $surat) }}" target="_blank" rel="noopener">Pratinjau PDF</a>
-        <a class="btn-primary" href="{{ route('surat-tugas.pdf', $surat) }}">Unduh PDF</a>
+        <a class="btn-primary text-xs py-1 px-2" href="{{ route('surat-tugas.pdf', $surat) }}">Unduh PDF</a>
         @once
             @push('scripts')
                 <dialog id="pratinjau-surat" aria-labelledby="judul-pratinjau" class="m-auto w-[96vw] max-w-5xl rounded-xl bg-white p-0 backdrop:bg-black/60">

@@ -22,20 +22,43 @@ class SuratTugasController extends Controller
     public function index(Request $request): View
     {
         Gate::authorize('viewAny', SuratTugas::class);
-        $q = trim($request->string('q')->value());
-        $suratList = SuratTugas::whereIn('status_surat', ['Draft', 'Perlu Revisi', 'Diajukan', 'Terbit'])
-            ->withCount('penugasan')
-            ->when($q !== '', function ($query) use ($q) {
-                $query->where(function ($filter) use ($q) {
-                    $filter->where('nama_pertandingan', 'like', "%{$q}%")
-                        ->orWhere('nomor_surat', 'like', "%{$q}%")
-                        ->orWhere('tempat_penugasan', 'like', "%{$q}%")
-                        ->orWhereHas('penugasan.wasit.user', fn ($user) => $user->where('name', 'like', "%{$q}%"));
-                });
-            })
-            ->latest('id')->paginate(10)->withQueryString();
 
-        return view('surat_tugas.index', compact('suratList', 'q'));
+        $pipelineCounts = [
+            'Draft' => SuratTugas::where('status_surat', 'Draft')->count(),
+            'Diajukan' => SuratTugas::whereIn('status_surat', SuratTugas::STATUS_VERIFIKASI)->count(),
+            'Perlu Revisi' => SuratTugas::where('status_surat', 'Perlu Revisi')->count(),
+        ];
+
+        $perPage = $this->resolvePerPage($request);
+        $search = $this->resolveSearch($request);
+
+        $suratQuery = SuratTugas::with(['verifikasi' => fn ($q) => $q->latest('tanggal_verifikasi')])
+            ->withCount('penugasan')
+            ->whereIn('status_surat', ['Perlu Revisi', 'Draft', 'Diajukan']);
+
+        if ($status = $request->string('status')->trim()->value()) {
+            $suratQuery->where('status_surat', $status);
+        }
+
+        if ($search !== null) {
+            $suratQuery->where(function ($q) use ($search) {
+                $q->where('nama_pertandingan', 'like', "%{$search}%")
+                    ->orWhere('nomor_surat', 'like', "%{$search}%")
+                    ->orWhere('tempat_penugasan', 'like', "%{$search}%")
+                    ->orWhere('status_surat', 'like', "%{$search}%")
+                    ->orWhere('tanggal_mulai', 'like', "%{$search}%")
+                    ->orWhere('tanggal_selesai', 'like', "%{$search}%")
+                    ->orWhereHas('penugasan.wasit.user', fn ($uq) => $uq->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        $suratAktif = $suratQuery
+            ->orderByRaw("CASE status_surat WHEN 'Perlu Revisi' THEN 1 WHEN 'Draft' THEN 3 WHEN 'Diajukan' THEN 4 ELSE 5 END")
+            ->latest()
+            ->paginate($perPage)
+            ->withQueryString();
+
+        return view('surat_tugas.index', compact('pipelineCounts', 'suratAktif', 'perPage'));
     }
 
     public function create(): View
@@ -185,25 +208,32 @@ class SuratTugasController extends Controller
     public function saya(Request $request): View
     {
         $wasit = $request->user()->wasit;
-        $q = trim($request->string('q')->value());
-        $penugasan = $wasit?->penugasan()
-            ->with('suratTugas')
-            ->whereHas('suratTugas', function ($surat) use ($q) {
-                $surat->where('status_surat', 'Terbit');
-                if ($q !== '') {
-                    $surat->where(function ($filter) use ($q) {
-                        $filter->where('nomor_surat', 'like', "%{$q}%")
-                            ->orWhere('nama_pertandingan', 'like', "%{$q}%")
-                            ->orWhere('tempat_penugasan', 'like', "%{$q}%");
-                    });
-                }
-            })
-            ->orderByDesc(SuratTugas::select('tanggal_terbit')
-                ->whereColumn('surat_tugas.id', 'penugasan.surat_tugas_id'))
-            ->orderByDesc('id')
-            ->paginate(10)->withQueryString();
+        $perPage = $this->resolvePerPage($request);
+        $search = $this->resolveSearch($request);
 
-        return view('surat_tugas.saya', compact('penugasan', 'q'));
+        if (! $wasit) {
+            $suratList = SuratTugas::whereRaw('1 = 0')->paginate($perPage)->withQueryString();
+
+            return view('surat_tugas.index', compact('suratList', 'perPage'));
+        }
+
+        $query = SuratTugas::with(['penugasan' => fn ($q) => $q->where('wasit_id', $wasit->id)])
+            ->where('status_surat', 'Terbit')
+            ->whereHas('penugasan', fn ($q) => $q->where('wasit_id', $wasit->id));
+
+        if ($search !== null) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_pertandingan', 'like', "%{$search}%")
+                    ->orWhere('nomor_surat', 'like', "%{$search}%")
+                    ->orWhere('tempat_penugasan', 'like', "%{$search}%")
+                    ->orWhere('tanggal_mulai', 'like', "%{$search}%")
+                    ->orWhere('tanggal_selesai', 'like', "%{$search}%");
+            });
+        }
+
+        $suratList = $query->latest('tanggal_terbit')->paginate($perPage)->withQueryString();
+
+        return view('surat_tugas.index', compact('suratList', 'perPage'));
     }
 
     public function downloadPdf(SuratTugas $suratTugas): StreamedResponse
