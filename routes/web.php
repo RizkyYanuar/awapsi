@@ -32,3 +32,5 @@ Route::middleware(['auth', 'can:pengguna-aktif'])->group(function () {
     })->middleware('can:wasit')->name('dashboard.wasit');
 
 });
+
+require __DIR__.'/surat-tugas.php';
