@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Penugasan extends Model
 {
@@ -23,6 +24,11 @@ class Penugasan extends Model
     public function wasit(): BelongsTo
     {
         return $this->belongsTo(Wasit::class);
+    }
+
+    public function laporanWasit(): HasOne
+    {
+        return $this->hasOne(LaporanWasit::class);
     }
 
     public function getNamaKegiatanAttribute(): string
