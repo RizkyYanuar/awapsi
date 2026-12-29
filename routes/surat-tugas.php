@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ArsipController;
 use App\Http\Controllers\SuratTugasController;
 use App\Http\Controllers\VerifikasiSuratController;
 use App\Http\Controllers\NotifikasiController;
@@ -35,6 +36,11 @@ Route::middleware(['auth', 'can:pengguna-aktif'])->group(function () {
             Route::get('/', 'downloadPdf')->whereNumber('suratTugas')->name('pdf');
             Route::get('/preview', 'previewPdf')->whereNumber('suratTugas')->name('pdf.preview');
         });
+
+    Route::get('/arsip/surat', [ArsipController::class, 'surat'])
+        ->middleware('role:ketua,manager')->name('arsip.surat');
+    Route::get('/riwayat-penugasan', [ArsipController::class, 'riwayatPenugasan'])
+        ->middleware('role:ketua,manager,wasit')->name('riwayat-penugasan.index');
 
     Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi.index');
     Route::post('/notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])
