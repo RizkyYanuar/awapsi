@@ -4,11 +4,11 @@
 @section('content')
 <div class="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="font-bold text-lg">Surat dalam proses ({{ $suratList->total() }})</h1>
+        <h1 class="font-bold text-lg">Surat penugasan ({{ $suratList->total() }})</h1>
         <a class="btn-primary" href="{{ route('surat-tugas.create') }}">Buat Surat Tugas</a>
     </div>
     <form action="{{ route('surat-tugas.index') }}" class="my-5 flex flex-wrap items-center gap-2">
-        <input type="search" name="q" class="aw-input flex-1 min-w-0" value="{{ $q }}" aria-label="Cari surat" placeholder="Pertandingan, lokasi, atau wasit">
+        <input type="search" name="q" class="aw-input flex-1 min-w-0" value="{{ $q }}" aria-label="Cari surat" placeholder="Nomor surat, pertandingan, lokasi, atau wasit">
         <button class="btn-secondary">Cari</button>
         @if($q !== '')
             <a class="text-sm underline" href="{{ route('surat-tugas.index') }}">Hapus filter</a>
@@ -24,6 +24,9 @@
                 </div>
                 <div class="flex flex-wrap gap-3 items-center text-sm">
                     <span>{{ $surat->status_surat }}</span>
+                    @if($surat->status_surat === 'Terbit' && $surat->file_surat)
+                        <a class="btn-secondary" href="{{ route('surat-tugas.pdf', $surat) }}">Unduh PDF</a>
+                    @endif
                     <a class="text-green-800 underline" href="{{ route('surat-tugas.show', $surat) }}">Lihat detail</a>
                     @include('surat_tugas.aksi', ['suratTugas' => $surat])
                 </div>

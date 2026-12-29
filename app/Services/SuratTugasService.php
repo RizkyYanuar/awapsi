@@ -10,6 +10,9 @@ use App\Notifications\AwapsiNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Carbon\Carbon;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class SuratTugasService
@@ -216,5 +219,101 @@ class SuratTugasService
                 ));
             }
         });
+    }
+
+    public function verifikasi(SuratTugas $surat, User $ketua, string $keputusan, ?string $catatan): void
+    {
+        $path = null;
+        try {
+            DB::transaction(function () use ($surat, $ketua, $keputusan, $catatan, &$path) {
+                $surat = SuratTugas::lockForUpdate()->findOrFail($surat->id);
+                Gate::forUser($ketua)->authorize('verify', $surat);
+
+                $terbit = $keputusan === 'Disetujui';
+                if (! $terbit && ($keputusan !== 'Perlu Revisi' || blank($catatan))) {
+                    throw ValidationException::withMessages(['catatan' => 'Tuliskan alasan revisi.']);
+                }
+
+                if ($terbit) {
+                    // Urutkan penerbitan serentak sebelum membaca nomor surat dan jadwal.
+                    User::where('role', 'ketua')->orderBy('id')->lockForUpdate()->firstOrFail();
+                    $items = $surat->penugasan()->lockForUpdate()->get(['wasit_id', 'peran_wasit'])->toArray();
+                    Wasit::whereIn('id', array_column($items, 'wasit_id'))->orderBy('id')->lockForUpdate()->get();
+                    if (! $surat->tanggal_mulai || ! $surat->tanggal_selesai || $surat->tanggal_mulai->gt($surat->tanggal_selesai)) {
+                        throw ValidationException::withMessages(['keputusan' => 'Tanggal pertandingan tidak valid. Kembalikan surat untuk revisi.']);
+                    }
+                    $this->validatePenugasan(
+                        $items, $surat->id, $surat->tanggal_mulai->toDateString(), $surat->tanggal_selesai->toDateString()
+                    );
+                }
+
+                $waktu = now('Asia/Jakarta');
+                $surat->verifikasi()->create([
+                    'verified_by' => $ketua->id,
+                    'status_verifikasi' => $keputusan,
+                    'catatan' => $catatan,
+                    'tanggal_verifikasi' => $waktu,
+                ]);
+
+                if ($terbit) {
+                    $path = 'surat_tugas/'.Str::uuid().'.pdf';
+                    $this->terbitkan($surat, $ketua, $waktu, $path);
+                } else {
+                    $surat->update(['status_surat' => 'Perlu Revisi']);
+                }
+
+                $surat->pembuat->notify(new AwapsiNotification(
+                    $terbit ? 'Surat tugas terbit' : 'Surat tugas perlu revisi',
+                    $terbit
+                        ? "Surat {$surat->nomor_surat} untuk {$surat->nama_pertandingan} telah terbit."
+                        : "Perbaiki surat {$surat->nama_pertandingan}. Catatan Ketua: {$catatan}",
+                    $terbit ? 'surat_terbit' : 'surat_revisi',
+                    route('surat-tugas.show', $surat, false)
+                ));
+            });
+        } catch (\Throwable $error) {
+            if ($path !== null) {
+                Storage::disk('local')->delete($path);
+            }
+            throw $error;
+        }
+    }
+
+    private function terbitkan(SuratTugas $surat, User $ketua, Carbon $waktu, string $path): void
+    {
+        $terakhir = SuratTugas::whereNotNull('nomor_surat')->pluck('nomor_surat')
+            ->max(fn (string $nomor) => (int) Str::before($nomor, '/')) ?? 0;
+        $bulan = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+        $nomor = sprintf('%03d/ST-WASIT/AWAPSI-KBD/%s/%s', $terakhir + 1, $bulan[$waktu->month - 1], $waktu->year);
+
+        $surat->update([
+            'nomor_surat' => $surat->nomor_surat ?? $nomor,
+            'tanggal_terbit' => $waktu->toDateString(),
+            'nama_penandatangan' => $ketua->name,
+            'nama_sekretaris' => $surat->nama_sekretaris ?: 'Ahmad Djohara',
+            'status_surat' => 'Terbit',
+            'file_surat' => $path,
+        ]);
+
+        $surat->load('penugasan.wasit.user');
+        try {
+            $pdf = Pdf::loadView('pdf.surat-tugas', compact('surat'))->setPaper('a4', 'portrait');
+            if (! Storage::disk('local')->put($path, $pdf->output())) {
+                throw new \RuntimeException('Penyimpanan PDF surat tugas gagal.');
+            }
+        } catch (\Throwable $error) {
+            report($error);
+            throw ValidationException::withMessages([
+                'keputusan' => 'PDF gagal dibuat atau disimpan. Surat masih menunggu pemeriksaan.',
+            ]);
+        }
+
+        foreach ($surat->penugasan->pluck('wasit.user')->unique('id') as $user) {
+            $user->notify(new AwapsiNotification(
+                'Surat tugas terbit',
+                "Anda ditugaskan pada {$surat->nama_pertandingan}. Nomor surat {$surat->nomor_surat}.",
+                'surat_terbit'
+            ));
+        }
     }
 }

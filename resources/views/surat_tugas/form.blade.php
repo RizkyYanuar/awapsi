@@ -1,6 +1,12 @@
 <div class="max-w-5xl rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
     <form method="POST" action="{{ $suratTugas ? route('surat-tugas.update', $suratTugas) : route('surat-tugas.store') }}" class="space-y-6">
         @csrf
+        @if($suratTugas?->status_surat === 'Perlu Revisi')
+            <aside class="border-l-4 border-amber-600 bg-amber-50 p-4 text-sm">
+                <h2 class="font-bold">Catatan revisi Ketua</h2>
+                <p class="whitespace-pre-line break-words">{{ $suratTugas->verifikasi->first()?->catatan }}</p>
+            </aside>
+        @endif
         @if($suratTugas)
             @method('PUT')
         @endif

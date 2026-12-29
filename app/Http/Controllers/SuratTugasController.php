@@ -11,6 +11,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Illuminate\Filesystem\FilesystemAdapter;
+
 
 class SuratTugasController extends Controller
 {
@@ -20,11 +24,12 @@ class SuratTugasController extends Controller
     {
         Gate::authorize('viewAny', SuratTugas::class);
         $q = trim($request->string('q')->value());
-        $suratList = SuratTugas::whereIn('status_surat', ['Draft', 'Perlu Revisi', 'Diajukan'])
+        $suratList = SuratTugas::whereIn('status_surat', ['Draft', 'Perlu Revisi', 'Diajukan', 'Terbit'])
             ->withCount('penugasan')
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($filter) use ($q) {
                     $filter->where('nama_pertandingan', 'like', "%{$q}%")
+                        ->orWhere('nomor_surat', 'like', "%{$q}%")
                         ->orWhere('tempat_penugasan', 'like', "%{$q}%")
                         ->orWhereHas('penugasan.wasit.user', fn ($user) => $user->where('name', 'like', "%{$q}%"));
                 });
@@ -76,7 +81,7 @@ class SuratTugasController extends Controller
     public function edit(SuratTugas $suratTugas): View
     {
         Gate::authorize('update', $suratTugas);
-        $suratTugas->load('penugasan');
+        $suratTugas->load(['penugasan', 'verifikasi' => fn ($query) => $query->orderByDesc('id')]);
 
         return view('surat_tugas.edit', compact('suratTugas'));
     }
@@ -171,9 +176,22 @@ class SuratTugasController extends Controller
 
         $suratTugas->load([
             'pembuat',
+            'verifikasi.verifikator',
             'penugasan.wasit.user',
         ]);
 
         return view('surat_tugas.show', compact('suratTugas'));
     }
+
+    public function downloadPdf(SuratTugas $suratTugas): StreamedResponse
+    {
+        Gate::authorize('download', $suratTugas);
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('local');
+        $path = $suratTugas->file_surat;
+        abort_unless($path && $disk->exists($path), 404, 'PDF surat tugas tidak ditemukan.');
+
+        return $disk->download($path, str_replace('/', '-', $suratTugas->nomor_surat).'.pdf');
+    }
+
 }

@@ -17,10 +17,10 @@
                         @endif
                     </p>
                 </div>
-                @if(!$item->read_at || ($item->data['kategori'] ?? '') === 'surat_diajukan')
+                @if(!$item->read_at || !empty($item->data['url']))
                     <form action="{{ route('notifikasi.baca', $item->id) }}" method="POST">
                         @csrf
-                        <button class="btn-secondary" type="submit">{{ ($item->data['kategori'] ?? '') === 'surat_diajukan' ? 'Buka Surat' : 'Tandai Dibaca' }}</button>
+                        <button class="btn-secondary" type="submit">{{ !empty($item->data['url']) ? 'Buka Surat' : 'Tandai Dibaca' }}</button>
                     </form>
                 @endif
             </div>

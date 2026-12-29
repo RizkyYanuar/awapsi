@@ -23,8 +23,12 @@ Route::middleware(['auth', 'can:pengguna-aktif'])->group(function () {
     Route::middleware('can:ketua')->prefix('verifikasi')->name('verifikasi.')
         ->controller(VerifikasiSuratController::class)->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::post('/{suratTugas}/proses', 'proses')->whereNumber('suratTugas')->name('proses');
             Route::get('/{suratTugas}', 'show')->whereNumber('suratTugas')->name('show');
         });
+
+    Route::get('/surat-tugas/{suratTugas}/pdf', [SuratTugasController::class, 'downloadPdf'])
+        ->middleware('role:ketua,manager')->whereNumber('suratTugas')->name('surat-tugas.pdf');
 
     Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi.index');
     Route::post('/notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])
