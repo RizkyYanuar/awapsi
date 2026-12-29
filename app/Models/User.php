@@ -44,11 +44,6 @@ class User extends Authenticatable
         return $this->status_akun === 'aktif';
     }
 
-    public function wasit(): HasOne
-    {
-        return $this->hasOne(Wasit::class);
-    }
-
     public function suratTugasDibuat(): HasMany
     {
         return $this->hasMany(SuratTugas::class, 'created_by');
@@ -57,6 +52,11 @@ class User extends Authenticatable
     public function verifikasiSurat(): HasMany
     {
         return $this->hasMany(VerifikasiSurat::class, 'verified_by');
+    }
+
+    public function wasit(): HasOne
+    {
+        return $this->hasOne(Wasit::class);
     }
 
     public function laporanKhusus(): HasMany
