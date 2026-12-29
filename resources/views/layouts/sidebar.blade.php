@@ -119,6 +119,14 @@
             Rekap &amp; Sistem
         </div>
 
+        @if(in_array($role, ['ketua', 'manager'], true) && Route::has('arsip.surat'))
+            <a href="{{ route('arsip.surat') }}"
+                class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg font-medium text-emerald-100/90 hover:bg-white/10 hover:text-white transition">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400/50"></span>
+                <span>Arsip Surat Tugas</span>
+            </a>
+        @endif
+
         @if(Route::has('riwayat-penugasan.index'))
             <a href="{{ route('riwayat-penugasan.index') }}"
                 class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg font-medium text-emerald-100/90 hover:bg-white/10 hover:text-white transition">
