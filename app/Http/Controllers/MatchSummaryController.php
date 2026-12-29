@@ -160,7 +160,7 @@ class MatchSummaryController extends Controller
         ]);
     }
 
-    // Menyimpan Match Summary
+    // Menyimpan Match Summary baru
     public function store(Request $request): RedirectResponse
     {
         $user = $request->user();
@@ -183,9 +183,8 @@ class MatchSummaryController extends Controller
 
         // Cegah laporan ganda
         if ($penugasan->laporanWasit) {
-            return redirect()->route(
-                'match-summary.index'
-            )->with('error', 'Match Summary untuk penugasan ini sudah dibuat.');
+            return redirect()->route('match-summary.index')
+                ->with('error', 'Match Summary untuk penugasan ini sudah dibuat.');
         }
 
         $validated = $this->validatePayload($request);
@@ -260,7 +259,6 @@ class MatchSummaryController extends Controller
             ]);
 
             $this->syncEvents($laporan, $validated);
-
             $this->storePhotos($laporan, $request);
 
             return $laporan;
@@ -272,6 +270,191 @@ class MatchSummaryController extends Controller
                 $statusLaporan === 'Terkirim'
                     ? 'Match Summary berhasil dikirim.'
                     : 'Match Summary berhasil disimpan sebagai Draft.'
+            );
+    }
+
+    // Menampilkan detail Match Summary
+    public function show(Request $request, LaporanWasit $laporan): View
+    {
+        $laporan->load([
+            'wasit.user',
+            'penugasan.suratTugas',
+            'detailGol',
+            'kartuPertandingan',
+            'fotoBukti',
+        ]);
+
+        // Wasit hanya dapat melihat laporan miliknya
+        if ($request->user()->isWasit()) {
+            abort_unless(
+                $laporan->wasit_id === $request->user()->wasit?->id,
+                403
+            );
+        }
+
+        return view('match_summary.show', compact('laporan'));
+    }
+
+    // Form edit Match Summary
+    public function edit(Request $request, LaporanWasit $laporan): View
+    {
+        $user = $request->user();
+
+        abort_unless($user->isWasit(), 403);
+
+        $laporan->load([
+            'penugasan.suratTugas.penugasan.wasit.user',
+            'detailGol',
+            'kartuPertandingan',
+            'fotoBukti',
+        ]);
+
+        // Pastikan laporan milik Wasit yang login
+        abort_unless(
+            $laporan->wasit_id === $user->wasit?->id,
+            403
+        );
+
+        // Hanya Draft dan Perlu Revisi yang dapat diedit
+        abort_unless(
+            $laporan->bisaDiubahWasit(),
+            403,
+            'Match Summary ini sudah tidak dapat diubah.'
+        );
+
+        $penugasan = $laporan->penugasan;
+
+        abort_unless(
+            $penugasan
+            && $penugasan->peran_wasit === 'Wasit Utama'
+            && $penugasan->suratTugas?->status_surat === 'Terbit',
+            403
+        );
+
+        $daftarPerangkat = $this->resolvePerangkatFromPenugasan($penugasan);
+
+        [$namaTimA, $namaTimB] = $this->resolveTimNames($penugasan);
+
+        return view('match_summary.form', compact(
+            'penugasan',
+            'laporan',
+            'daftarPerangkat',
+            'namaTimA',
+            'namaTimB'
+        ));
+    }
+
+    // Memperbarui Match Summary
+    public function update(Request $request, LaporanWasit $laporan): RedirectResponse
+    {
+        $user = $request->user();
+
+        abort_unless($user->isWasit(), 403);
+
+        abort_unless(
+            $laporan->wasit_id === $user->wasit?->id,
+            403
+        );
+
+        abort_unless(
+            $laporan->bisaDiubahWasit(),
+            403,
+            'Match Summary ini sudah tidak dapat diubah.'
+        );
+
+        $laporan->load('penugasan.suratTugas.penugasan.wasit.user');
+
+        $penugasan = $laporan->penugasan;
+
+        abort_unless(
+            $penugasan
+            && $penugasan->wasit_id === $user->wasit?->id
+            && $penugasan->peran_wasit === 'Wasit Utama'
+            && $penugasan->suratTugas?->status_surat === 'Terbit',
+            403
+        );
+
+        $validated = $this->validatePayload($request);
+
+        $aksi = $request->input('aksi', 'draft');
+        $statusLaporan = $aksi === 'kirim' ? 'Terkirim' : 'Draft';
+
+        [$defaultTimA, $defaultTimB] = $this->resolveTimNames($penugasan);
+        $perangkatFields = $this->extractPerangkatFields($penugasan);
+
+        $skorBabak1A = (int) $validated['skor_babak_pertama_a'];
+        $skorBabak1B = (int) $validated['skor_babak_pertama_b'];
+        $skorBabak2A = (int) $validated['skor_babak_kedua_a'];
+        $skorBabak2B = (int) $validated['skor_babak_kedua_b'];
+
+        $skorAkhirA = $skorBabak1A + $skorBabak2A;
+        $skorAkhirB = $skorBabak1B + $skorBabak2B;
+
+        DB::transaction(function () use (
+            $laporan,
+            $validated,
+            $request,
+            $statusLaporan,
+            $defaultTimA,
+            $defaultTimB,
+            $perangkatFields,
+            $skorBabak1A,
+            $skorBabak1B,
+            $skorBabak2A,
+            $skorBabak2B,
+            $skorAkhirA,
+            $skorAkhirB
+        ) {
+            $laporan->update([
+                'asisten_wasit_1' => $perangkatFields['asisten_wasit_1'],
+                'asisten_wasit_2' => $perangkatFields['asisten_wasit_2'],
+                'wasit_pengganti' => $perangkatFields['wasit_pengganti'],
+
+                'nama_tim_a' => $validated['nama_tim_a'] ?: $defaultTimA,
+                'nama_tim_b' => $validated['nama_tim_b'] ?: $defaultTimB,
+
+                'skor_babak_pertama_a' => $skorBabak1A,
+                'skor_babak_pertama_b' => $skorBabak1B,
+                'skor_babak_kedua_a' => $skorBabak2A,
+                'skor_babak_kedua_b' => $skorBabak2B,
+
+                'skor_extra_time_a' => $validated['skor_extra_time_a'] ?? null,
+                'skor_extra_time_b' => $validated['skor_extra_time_b'] ?? null,
+                'skor_penalty_a' => $validated['skor_penalty_a'] ?? null,
+                'skor_penalty_b' => $validated['skor_penalty_b'] ?? null,
+
+                'skor_akhir_a' => $skorAkhirA,
+                'skor_akhir_b' => $skorAkhirB,
+
+                'tambahan_waktu_babak_1' => $validated['tambahan_waktu_babak_1'] ?? 0,
+                'tambahan_waktu_babak_2' => $validated['tambahan_waktu_babak_2'] ?? 0,
+
+                'sikap_pemain_a' => $validated['sikap_pemain_a'] ?? null,
+                'sikap_pemain_b' => $validated['sikap_pemain_b'] ?? null,
+                'sikap_penonton' => $validated['sikap_penonton'] ?? null,
+                'kejadian' => $validated['kejadian'] ?? null,
+
+                'status_laporan' => $statusLaporan,
+                'tanggal_pengiriman' => $statusLaporan === 'Terkirim'
+                    ? now()
+                    : null,
+            ]);
+
+           // Perbarui data kartu pemain
+            $laporan->kartuPertandingan()->delete();
+
+            $this->syncEvents($laporan, $validated);
+
+            // Foto lama tetap disimpan, foto baru ditambahkan
+            $this->storePhotos($laporan, $request);
+        });
+
+        return redirect()->route('match-summary.show', $laporan)
+            ->with(
+                'success',
+                $statusLaporan === 'Terkirim'
+                    ? 'Match Summary berhasil diperbarui dan dikirim.'
+                    : 'Match Summary berhasil diperbarui sebagai Draft.'
             );
     }
 
