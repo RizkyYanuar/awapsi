@@ -3,21 +3,19 @@
 use App\Http\Controllers\MatchSummaryController;
 use Illuminate\Support\Facades\Route;
 
-// Daftar Match Summary untuk Ketua, Manager, dan Wasit
 Route::middleware(['auth', 'can:pengguna-aktif', 'role:ketua,manager,wasit'])
     ->prefix('match-summary')
     ->name('match-summary.')
     ->controller(MatchSummaryController::class)
     ->group(function () {
-        Route::get('/', 'index')->name('index');
-    });
+        // Form pembuatan harus sebelum route parameter
+        Route::middleware('can:wasit')->group(function () {
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{laporan}/edit', 'edit')->name('edit');
+            Route::put('/{laporan}', 'update')->name('update');
+        });
 
-// Pembuatan Match Summary oleh Wasit
-Route::middleware(['auth', 'can:pengguna-aktif', 'can:wasit'])
-    ->prefix('match-summary')
-    ->name('match-summary.')
-    ->controller(MatchSummaryController::class)
-    ->group(function () {
-        Route::get('/create', 'create')->name('create');
-        Route::post('/', 'store')->name('store');
+        Route::get('/', 'index')->name('index');
+        Route::get('/{laporan}', 'show')->name('show');
     });

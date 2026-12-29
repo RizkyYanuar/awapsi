@@ -59,6 +59,11 @@ class LaporanWasit extends Model
         return $this->belongsTo(Penugasan::class);
     }
 
+    public function wasit(): BelongsTo
+    {
+        return $this->belongsTo(Wasit::class);
+    }
+
     public function detailGol()
     {
         return $this->hasMany(DetailGol::class)->orderBy('menit');
