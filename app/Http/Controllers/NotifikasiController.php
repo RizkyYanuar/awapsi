@@ -27,6 +27,11 @@ class NotifikasiController extends Controller
             return redirect()->route('verifikasi.show', $match[1]);
         }
 
+        if (in_array($pesan->data['kategori'] ?? '', ['surat_revisi', 'surat_terbit'], true)
+            && preg_match('#^/surat-tugas/([0-9]+)$#D', $url, $match)) {
+            return redirect()->route('surat-tugas.show', $match[1]);
+        }
+
         return back();
     }
 }
