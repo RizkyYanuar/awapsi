@@ -126,15 +126,18 @@
             </span>
         @endcan
 
-        <span aria-disabled="true" title="Laporan Khusus (belum tersedia)"
-           class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded transition opacity-60 cursor-not-allowed text-white">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <a href="{{ route('laporan-khusus.index') }}"
+        title="Laporan Khusus"
+        class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded transition {{ request()->routeIs('laporan-khusus.*') ? 'bg-white/15 text-white font-semibold border-l-2 border-[#D4A017]' : 'text-emerald-100/80 hover:bg-white/10 hover:text-white' }}">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" stroke-width="1.75"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
                 <line x1="12" y1="9" x2="12" y2="13" />
                 <line x1="12" y1="17" x2="12.01" y2="17" />
             </svg>
             <span class="sidebar-label truncate">Laporan Khusus</span>
-        </span>
+        </a>
 
         <div class="sidebar-group px-3 pt-4 pb-1 text-[11px] font-semibold text-emerald-300/60">Rekapitulasi</div>
         <a href="{{ route('riwayat-penugasan.index') }}" title="Riwayat Penugasan"
