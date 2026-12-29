@@ -12,7 +12,10 @@
                     <p>{{ $item->data['pesan'] ?? '' }}</p>
                     <p class="mt-1 text-xs text-slate-600">
                         {{ $item->created_at->locale('id')->translatedFormat('d F Y, H:i') }}
-                        @if(!$item->read_at)
+                        @if(auth()->user()->isWasit() && ($item->data['kategori'] ?? '') === 'surat_terbit')
+                    <a class="btn-primary" href="{{ route('surat-tugas.saya') }}">Surat Tugas Saya</a>
+                @endif
+                @if(!$item->read_at)
                             <strong class="text-green-800"> · Belum dibaca</strong>
                         @endif
                     </p>

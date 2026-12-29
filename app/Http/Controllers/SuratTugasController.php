@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Filesystem\FilesystemAdapter;
 
-
 class SuratTugasController extends Controller
 {
     public function __construct(private readonly SuratTugasService $service) {}
@@ -183,15 +182,59 @@ class SuratTugasController extends Controller
         return view('surat_tugas.show', compact('suratTugas'));
     }
 
+    public function saya(Request $request): View
+    {
+        $wasit = $request->user()->wasit;
+        $q = trim($request->string('q')->value());
+        $penugasan = $wasit?->penugasan()
+            ->with('suratTugas')
+            ->whereHas('suratTugas', function ($surat) use ($q) {
+                $surat->where('status_surat', 'Terbit');
+                if ($q !== '') {
+                    $surat->where(function ($filter) use ($q) {
+                        $filter->where('nomor_surat', 'like', "%{$q}%")
+                            ->orWhere('nama_pertandingan', 'like', "%{$q}%")
+                            ->orWhere('tempat_penugasan', 'like', "%{$q}%");
+                    });
+                }
+            })
+            ->orderByDesc(SuratTugas::select('tanggal_terbit')
+                ->whereColumn('surat_tugas.id', 'penugasan.surat_tugas_id'))
+            ->orderByDesc('id')
+            ->paginate(10)->withQueryString();
+
+        return view('surat_tugas.saya', compact('penugasan', 'q'));
+    }
+
     public function downloadPdf(SuratTugas $suratTugas): StreamedResponse
     {
+        return $this->kirimPdf($suratTugas, false);
+    }
+
+    public function previewPdf(SuratTugas $suratTugas): StreamedResponse
+    {
+        return $this->kirimPdf($suratTugas, true);
+    }
+
+    private function kirimPdf(SuratTugas $suratTugas, bool $pratinjau): StreamedResponse
+    {
         Gate::authorize('download', $suratTugas);
+
         /** @var FilesystemAdapter $disk */
         $disk = Storage::disk('local');
         $path = $suratTugas->file_surat;
         abort_unless($path && $disk->exists($path), 404, 'PDF surat tugas tidak ditemukan.');
 
-        return $disk->download($path, str_replace('/', '-', $suratTugas->nomor_surat).'.pdf');
-    }
+        $nama = str_replace(['/', '\\'], '-', $suratTugas->nomor_surat ?: 'surat-tugas-'.$suratTugas->id).'.pdf';
+        $headers = [
+            'Content-Type' => 'application/pdf',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Frame-Options' => 'SAMEORIGIN',
+        ];
 
+        return $pratinjau
+            ? $disk->response($path, $nama, $headers)
+            : $disk->download($path, $nama, $headers);
+    }
 }

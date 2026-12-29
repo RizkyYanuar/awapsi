@@ -24,9 +24,7 @@
                 </div>
                 <div class="flex flex-wrap gap-3 items-center text-sm">
                     <span>{{ $surat->status_surat }}</span>
-                    @if($surat->status_surat === 'Terbit' && $surat->file_surat)
-                        <a class="btn-secondary" href="{{ route('surat-tugas.pdf', $surat) }}">Unduh PDF</a>
-                    @endif
+                    @include('surat_tugas.aksi_pdf')
                     <a class="text-green-800 underline" href="{{ route('surat-tugas.show', $surat) }}">Lihat detail</a>
                     @include('surat_tugas.aksi', ['suratTugas' => $surat])
                 </div>
