@@ -37,4 +37,9 @@ class Wasit extends Model
 {
     return $this->hasMany(Penugasan::class);
 }
+
+    public function pernahDitugaskan(): bool
+    {
+        return $this->penugasan()->exists();
+    }
 }
