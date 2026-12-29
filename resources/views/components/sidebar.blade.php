@@ -90,28 +90,31 @@
         @endcan
 
         @can('kelola-laporan')
-            <a href="{{ route('arsip.surat') }}" title="Arsip Surat Tugas"
-               class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded transition {{ request()->routeIs('arsip.surat') ? 'bg-white/15 text-white font-semibold border-l-2 border-[#D4A017]' : 'text-emerald-100/80 hover:bg-white/10 hover:text-white' }}">
-                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="21 8 21 21 3 21 3 8" />
-                    <rect x="1" y="3" width="22" height="5" rx="1" />
-                    <line x1="10" y1="12" x2="14" y2="12" />
+            <a href="{{ route('match-summary.arsip') }}"
+            title="Arsip Match Summary"
+            class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded transition {{ request()->routeIs('match-summary.arsip') ? 'bg-white/15 text-white font-semibold border-l-2 border-[#D4A017]' : 'text-emerald-100/80 hover:bg-white/10 hover:text-white' }}">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="1.75"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 7h16v13H4z" />
+                    <path d="M2 4h20v3H2zM9 11h6" />
                 </svg>
-                <span class="sidebar-label truncate">Arsip Surat Tugas</span>
+                <span class="sidebar-label truncate">Arsip Match Summary</span>
             </a>
         @endcan
 
         <div class="sidebar-group px-3 pt-4 pb-1 text-[11px] font-semibold text-emerald-300/60">Pertandingan</div>
-        <span aria-disabled="true" title="Match Summary (belum tersedia)"
-           class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded transition opacity-60 cursor-not-allowed text-white">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-                <rect x="8" y="2" width="8" height="4" rx="1" />
-                <line x1="8" y1="11" x2="16" y2="11" />
-                <line x1="8" y1="15" x2="14" y2="15" />
-            </svg>
-            <span class="sidebar-label truncate">Match Summary</span>
-        </span>
+        <a href="{{ route('match-summary.index') }}"
+            title="Match Summary"
+            class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded transition {{ request()->routeIs('match-summary.*') ? 'bg-white/15 text-white font-semibold border-l-2 border-[#D4A017]' : 'text-emerald-100/80 hover:bg-white/10 hover:text-white' }}">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                    <rect x="8" y="2" width="8" height="4" rx="1" />
+                    <line x1="8" y1="11" x2="16" y2="11" />
+                    <line x1="8" y1="15" x2="14" y2="15" />
+                </svg>
+                <span class="sidebar-label truncate">Match Summary</span>
+            </a>
 
         @can('kelola-laporan')
             <span aria-disabled="true" title="Arsip Match Summary (belum tersedia)"

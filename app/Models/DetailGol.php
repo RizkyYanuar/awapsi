@@ -14,6 +14,7 @@ class DetailGol extends Model
         'nama_tim',
         'nama_pencetak_gol',
         'menit',
+        'jenis_gol',
     ];
 
     public function laporanWasit()
