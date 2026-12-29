@@ -96,14 +96,14 @@ class LaporanWasit extends Model
         return $this->penugasan?->suratTugas?->nama_pertandingan ?? '-';
     }
 
-    public function getTanggalPertandinganTampilAttribute(): string
+   public function getTanggalPertandinganTampilAttribute(): string
     {
-        return $this->penugasan?->tanggal_kegiatan ?? '-';
+        return $this->penugasan?->suratTugas?->tanggal_mulai?->format('d/m/Y') ?? '-';
     }
 
     public function getLokasiPertandinganTampilAttribute(): string
     {
-        return $this->penugasan?->lokasi_kegiatan ?? '-';
+        return $this->penugasan?->suratTugas?->tempat_penugasan ?? '-';
     }
 
     public function getNamaTimATampilAttribute(): string
