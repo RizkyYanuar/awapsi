@@ -35,6 +35,9 @@
             <p class="whitespace-pre-line leading-relaxed">{{ $suratTugas->$field }}</p>
         </section>
     @endforeach
-    <a class="btn-secondary" href="{{ route('surat-tugas.index') }}">Kembali ke daftar draft</a>
+    <div class="flex flex-wrap items-center gap-3">
+        <a class="btn-secondary" href="{{ route('surat-tugas.index') }}">Kembali ke daftar</a>
+        @include('surat_tugas.aksi')
+    </div>
 </article>
 @endsection
