@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreSuratTugasRequest;
-use App\Models\Penugasan;
 use App\Models\SuratTugas;
 use App\Services\SuratTugasService;
 use Illuminate\Http\JsonResponse;
@@ -21,7 +20,7 @@ class SuratTugasController extends Controller
     {
         Gate::authorize('viewAny', SuratTugas::class);
         $q = trim($request->string('q')->value());
-        $suratList = SuratTugas::where('status_surat', 'Draft')
+        $suratList = SuratTugas::whereIn('status_surat', ['Draft', 'Perlu Revisi'])
             ->withCount('penugasan')
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($filter) use ($q) {
@@ -63,54 +62,90 @@ class SuratTugasController extends Controller
     {
         Gate::authorize('create', SuratTugas::class);
 
-        $validated = $request->validated();
-        if (($validated['aksi'] ?? 'draft') !== 'draft') {
-            return back()->withInput()->withErrors(['aksi' => 'Surat hanya dapat disimpan sebagai draft.']);
+        $surat = new SuratTugas([
+            'created_by' => $request->user()->id,
+            'dasar' => SuratTugas::DEFAULT_DASAR,
+            'memperhatikan' => SuratTugas::DEFAULT_MEMPERHATIKAN,
+            'status_surat' => 'Draft',
+            'pernah_diajukan' => false,
+        ]);
+
+        return $this->simpan($request, $surat);
+    }
+
+    public function edit(SuratTugas $suratTugas): View
+    {
+        Gate::authorize('update', $suratTugas);
+        $suratTugas->load('penugasan');
+
+        return view('surat_tugas.edit', compact('suratTugas'));
+    }
+
+    public function update(StoreSuratTugasRequest $request, SuratTugas $suratTugas): RedirectResponse
+    {
+        Gate::authorize('update', $suratTugas);
+
+        return $this->simpan($request, $suratTugas);
+    }
+
+    private function simpan(StoreSuratTugasRequest $request, SuratTugas $surat): RedirectResponse
+    {
+        $data = $request->validated();
+        if (($data['aksi'] ?? 'draft') !== 'draft') {
+            return back()->withInput()->withErrors(['aksi' => 'Pengajuan surat belum tersedia.']);
         }
-        $this->service->validatePenugasan(
-            $validated['penugasan'],
-            null,
-            $validated['tanggal_mulai'],
-            $validated['tanggal_selesai']
-        );
 
-        $tujuanOtomatis = $this->service->generateTujuanUntuk(
-            $validated['nama_pertandingan'],
-            $validated['tanggal_mulai'],
-            $validated['tanggal_selesai'],
-            $validated['tempat_penugasan'],
-            $validated['penugasan']
-        );
+        $baru = ! $surat->exists;
+        DB::transaction(function () use ($surat, $data, $baru) {
+            if (! $baru) {
+                $surat = SuratTugas::lockForUpdate()->findOrFail($surat->id);
+                Gate::authorize('update', $surat);
+            }
 
-        $surat = DB::transaction(function () use ($validated, $request, $tujuanOtomatis) {
-            $surat = SuratTugas::create([
-                'created_by' => $request->user()->id,
-                'dasar' => SuratTugas::DEFAULT_DASAR,
-                'memperhatikan' => SuratTugas::DEFAULT_MEMPERHATIKAN,
-                'nama_pertandingan' => $validated['nama_pertandingan'],
-                'tanggal_mulai' => $validated['tanggal_mulai'],
-                'tanggal_selesai' => $validated['tanggal_selesai'],
-                'tanggal_pembuatan' => $validated['tanggal_pembuatan'],
-                'tempat_penugasan' => $validated['tempat_penugasan'],
-                'tujuan_penugasan' => $tujuanOtomatis,
-                'nama_sekretaris' => ! empty($validated['nama_sekretaris']) ? $validated['nama_sekretaris'] : 'Ahmad Djohara',
-                'status_surat' => 'Draft',
-                'pernah_diajukan' => false,
-            ]);
+            $items = $data['penugasan'];
+            $this->service->validatePenugasan(
+                $items, $surat->id, $data['tanggal_mulai'], $data['tanggal_selesai']
+            );
 
-            foreach ($validated['penugasan'] as $item) {
-                Penugasan::create([
-                    'surat_tugas_id' => $surat->id,
-                    'wasit_id' => $item['wasit_id'],
-                    'peran_wasit' => $item['peran_wasit'],
-                ]);
+            $surat->fill([
+                'nama_pertandingan' => $data['nama_pertandingan'],
+                'tanggal_mulai' => $data['tanggal_mulai'],
+                'tanggal_selesai' => $data['tanggal_selesai'],
+                'tanggal_pembuatan' => $data['tanggal_pembuatan'],
+                'tempat_penugasan' => $data['tempat_penugasan'],
+                'nama_sekretaris' => $data['nama_sekretaris'] ?? 'Ahmad Djohara',
+                'tujuan_penugasan' => $this->service->generateTujuanUntuk(
+                    $data['nama_pertandingan'], $data['tanggal_mulai'], $data['tanggal_selesai'],
+                    $data['tempat_penugasan'], $items
+                ),
+            ])->save();
+
+            if (! $baru) {
+                $surat->penugasan()->whereNotIn('wasit_id', array_column($items, 'wasit_id'))->delete();
+            }
+            foreach ($items as $item) {
+                $surat->penugasan()->updateOrCreate(
+                    ['wasit_id' => $item['wasit_id']],
+                    ['peran_wasit' => $item['peran_wasit']]
+                );
             }
 
             return $surat;
         });
 
         return redirect()->route('surat-tugas.show', $surat)
-            ->with('success', 'Surat penugasan berhasil disimpan sebagai Draft.');
+            ->with('success', $baru ? 'Draft surat penugasan berhasil disimpan.' : 'Perubahan surat berhasil disimpan.');
+    }
+
+    public function destroy(SuratTugas $suratTugas): RedirectResponse
+    {
+        DB::transaction(function () use ($suratTugas) {
+            $surat = SuratTugas::lockForUpdate()->findOrFail($suratTugas->id);
+            Gate::authorize('delete', $surat);
+            $surat->delete();
+        });
+
+        return redirect()->route('surat-tugas.index')->with('success', 'Draft surat penugasan berhasil dihapus.');
     }
 
     public function show(SuratTugas $suratTugas): View

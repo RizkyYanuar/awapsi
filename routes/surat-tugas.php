@@ -11,4 +11,7 @@ Route::middleware(['auth', 'can:pengguna-aktif', 'can:manager'])
         Route::get('/cek-ketersediaan', 'cekKetersediaan')->name('cek-ketersediaan');
         Route::post('/', 'store')->name('store');
         Route::get('/{suratTugas}', 'show')->whereNumber('suratTugas')->name('show');
+        Route::get('/{suratTugas}/edit', 'edit')->whereNumber('suratTugas')->name('edit');
+        Route::put('/{suratTugas}', 'update')->whereNumber('suratTugas')->name('update');
+        Route::delete('/{suratTugas}', 'destroy')->whereNumber('suratTugas')->name('destroy');
     });
