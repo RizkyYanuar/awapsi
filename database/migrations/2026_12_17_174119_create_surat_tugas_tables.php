@@ -12,20 +12,19 @@ return new class extends Migration
             $table->id();
             $table->foreignId('created_by')->constrained('users')->restrictOnDelete();
             $table->string('nomor_surat', 100)->unique()->nullable();
+            $table->text('dasar')->nullable();
+            $table->text('memperhatikan')->nullable();
+            $table->string('nama_pertandingan', 200)->nullable();
             $table->date('tanggal_pembuatan');
-            $table->date('tanggal_penetapan')->nullable();
+            $table->date('tanggal_mulai')->nullable();
+            $table->date('tanggal_selesai')->nullable();
             $table->date('tanggal_terbit')->nullable();
             $table->string('tempat_penugasan', 150);
             $table->text('tujuan_penugasan');
             $table->string('nama_penandatangan', 150)->nullable();
+            $table->string('nama_sekretaris', 150)->nullable();
             $table->string('file_surat', 255)->nullable();
-            $table->enum('status_surat', [
-                'Draft',
-                'Diajukan',
-                'Perlu Revisi',
-                'Disetujui',
-                'Terbit'
-            ])->default('Draft');
+            $table->enum('status_surat', ['Draft', 'Diajukan', 'Perlu Revisi', 'Terbit'])->default('Draft');
             $table->boolean('pernah_diajukan')->default(false);
             $table->timestamps();
 
@@ -45,18 +44,9 @@ return new class extends Migration
         Schema::create('penugasan', function (Blueprint $table) {
             $table->id();
             $table->foreignId('surat_tugas_id')->constrained('surat_tugas')->cascadeOnDelete();
-            $table->foreignId('pertandingan_id')->constrained('pertandingan')->restrictOnDelete();
             $table->foreignId('wasit_id')->constrained('wasit')->restrictOnDelete();
-            $table->enum('peran_wasit', [
-                'Wasit Utama',
-                'Asisten Wasit 1',
-                'Asisten Wasit 2',
-                'Wasit Cadangan'
-            ]);
+            $table->enum('peran_wasit', ['Wasit Utama', 'Asisten Wasit 1', 'Asisten Wasit 2', 'Wasit Cadangan']);
             $table->timestamps();
-
-            $table->unique(['pertandingan_id', 'wasit_id']);
-            $table->unique(['pertandingan_id', 'peran_wasit']);
         });
     }
 
