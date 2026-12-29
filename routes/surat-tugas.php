@@ -27,8 +27,14 @@ Route::middleware(['auth', 'can:pengguna-aktif'])->group(function () {
             Route::get('/{suratTugas}', 'show')->whereNumber('suratTugas')->name('show');
         });
 
-    Route::get('/surat-tugas/{suratTugas}/pdf', [SuratTugasController::class, 'downloadPdf'])
-        ->middleware('role:ketua,manager')->whereNumber('suratTugas')->name('surat-tugas.pdf');
+    Route::get('/surat-tugas-saya', [SuratTugasController::class, 'saya'])
+        ->middleware('can:wasit')->name('surat-tugas.saya');
+
+    Route::middleware('role:ketua,manager,wasit')->controller(SuratTugasController::class)
+        ->prefix('surat-tugas/{suratTugas}/pdf')->name('surat-tugas.')->group(function () {
+            Route::get('/', 'downloadPdf')->whereNumber('suratTugas')->name('pdf');
+            Route::get('/preview', 'previewPdf')->whereNumber('suratTugas')->name('pdf.preview');
+        });
 
     Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi.index');
     Route::post('/notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])

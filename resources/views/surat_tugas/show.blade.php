@@ -17,9 +17,9 @@
         @if($suratTugas->status_surat === 'Terbit')
             <p class="mt-3 font-semibold">{{ $suratTugas->nomor_surat }}</p>
             <p>Tanggal terbit: {{ $suratTugas->tanggal_terbit?->locale('id')->translatedFormat('d F Y') }}</p>
-            @if($suratTugas->file_surat)
-                <a class="btn-primary mt-3" href="{{ route('surat-tugas.pdf', $suratTugas) }}">Unduh PDF</a>
-            @endif
+            <div class="mt-3 flex flex-wrap gap-2">
+                @include('surat_tugas.aksi_pdf', ['surat' => $suratTugas])
+            </div>
         @endif
     </header>
     <dl class="grid gap-3 sm:grid-cols-3 border-y border-slate-200 py-4">
