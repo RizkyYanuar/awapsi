@@ -1,4 +1,4 @@
-<div class="max-w-5xl rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
+<div class="aw-panel p-4 sm:p-6">
     <form method="POST" action="{{ $suratTugas ? route('surat-tugas.update', $suratTugas) : route('surat-tugas.store') }}" class="space-y-6">
         @csrf
         @if($suratTugas?->status_surat === 'Perlu Revisi')

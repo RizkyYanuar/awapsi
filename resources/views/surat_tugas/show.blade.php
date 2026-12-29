@@ -9,9 +9,9 @@
     @endif
 @endsection
 @section('content')
-<article class="max-w-5xl rounded-xl bg-white border border-slate-200 p-4 sm:p-6 space-y-5 text-sm break-words">
+<article class="aw-panel p-4 sm:p-6 space-y-5 text-sm break-words">
     <header>
-        <p class="text-green-800 font-semibold">{{ $suratTugas->status_surat }}</p>
+        <x-status-badge :status="$suratTugas->status_surat" />
         <h1 class="text-xl font-bold my-2">{{ $suratTugas->nama_pertandingan }}</h1>
         <p>@include('surat_tugas.jadwal', ['surat' => $suratTugas]) · {{ $suratTugas->tempat_penugasan }}</p>
         @if($suratTugas->status_surat === 'Terbit')
@@ -27,7 +27,7 @@
         <div><dt class="text-slate-600">Pembuat</dt><dd>{{ $suratTugas->pembuat->name }}</dd></div>
         <div><dt class="text-slate-600">Sekretaris</dt><dd>{{ $suratTugas->nama_sekretaris }}</dd></div>
     </dl>
-    <table class="w-full text-left">
+    <table class="aw-table text-left">
         <caption class="font-bold text-left mb-2">Daftar penugasan wasit</caption>
         <thead><tr><th>Nama</th><th>Jenjang</th><th>Peran</th></tr></thead>
         <tbody>

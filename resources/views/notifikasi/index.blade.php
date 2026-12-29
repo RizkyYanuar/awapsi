@@ -2,8 +2,8 @@
 @section('title', 'Notifikasi')
 @section('page-title', 'Notifikasi')
 @section('content')
-<section class="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
-    <h1 class="text-lg font-bold">Notifikasi ({{ $belumDibaca }} belum dibaca)</h1>
+<section class="aw-panel p-4 sm:p-6">
+    <h1 class="text-sm font-bold">Notifikasi ({{ $belumDibaca }} belum dibaca)</h1>
     <div class="mt-3 divide-y divide-slate-200">
         @forelse($notifikasi as $item)
             <div class="flex flex-wrap items-center justify-between gap-3 py-4 text-sm">

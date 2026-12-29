@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,21 +16,9 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::middleware(['auth', 'can:pengguna-aktif'])->group(function () {
-
-    
-    Route::get('/dashboard/ketua', function () {
-        return view('dashboard.ketua');
-    })->middleware('can:ketua')->name('dashboard.ketua');
-
-    
-    Route::get('/dashboard/manager', function () {
-        return view('dashboard.manager');
-    })->middleware('can:manager')->name('dashboard.manager');
-
-    
-    Route::get('/dashboard/wasit', function () {
-        return view('dashboard.wasit');
-    })->middleware('can:wasit')->name('dashboard.wasit');
+    Route::get('/dashboard/ketua', [DashboardController::class, 'index'])->middleware('can:ketua')->name('dashboard.ketua');
+    Route::get('/dashboard/manager', [DashboardController::class, 'index'])->middleware('can:manager')->name('dashboard.manager');
+    Route::get('/dashboard/wasit', [DashboardController::class, 'index'])->middleware('can:wasit')->name('dashboard.wasit');
 
 });
 
