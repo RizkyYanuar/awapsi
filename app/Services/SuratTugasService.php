@@ -3,7 +3,12 @@
 namespace App\Services;
 
 use App\Models\Penugasan;
+use App\Models\SuratTugas;
+use App\Models\User;
 use App\Models\Wasit;
+use App\Notifications\AwapsiNotification;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Carbon\Carbon;
 use Illuminate\Validation\ValidationException;
 
@@ -173,5 +178,43 @@ class SuratTugasService
                 }
             }
         }
+    }
+
+    public function ajukan(SuratTugas $surat): void
+    {
+        DB::transaction(function () use ($surat) {
+            $surat = SuratTugas::lockForUpdate()->findOrFail($surat->id);
+            Gate::authorize('submit', $surat);
+
+            if (! $surat->tanggal_mulai || ! $surat->tanggal_selesai) {
+                throw ValidationException::withMessages(['surat' => 'Lengkapi tanggal pertandingan sebelum mengajukan surat.']);
+            }
+
+            $this->validatePenugasan(
+                $surat->penugasan()->get(['wasit_id', 'peran_wasit'])->toArray(),
+                $surat->id,
+                $surat->tanggal_mulai->toDateString(),
+                $surat->tanggal_selesai->toDateString()
+            );
+
+            $penerima = User::where('role', 'ketua')->where('status_akun', 'aktif')->get();
+            if ($penerima->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'surat' => 'Belum ada akun Ketua aktif. Pengajuan dibatalkan. Simpan perubahan terlebih dahulu.',
+                ]);
+            }
+
+            $ulang = $surat->pernah_diajukan;
+            $surat->update(['status_surat' => 'Diajukan', 'pernah_diajukan' => true]);
+
+            foreach ($penerima as $ketua) {
+                $ketua->notify(new AwapsiNotification(
+                    $ulang ? 'Pengajuan ulang surat tugas' : 'Pengajuan surat tugas',
+                    "Periksa surat penugasan untuk {$surat->nama_pertandingan} di {$surat->tempat_penugasan}.",
+                    'surat_diajukan',
+                    route('verifikasi.show', $surat, false)
+                ));
+            }
+        });
     }
 }
