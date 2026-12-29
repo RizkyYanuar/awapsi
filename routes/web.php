@@ -6,20 +6,25 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('login'));
 
-Route::middleware('guest')->group(function () {
-    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.post');
-});
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });
 
 Route::middleware(['auth', 'can:pengguna-aktif'])->group(function () {
-    Route::get('/dashboard/ketua', [DashboardController::class, 'index'])->middleware('can:ketua')->name('dashboard.ketua');
-    Route::get('/dashboard/manager', [DashboardController::class, 'index'])->middleware('can:manager')->name('dashboard.manager');
-    Route::get('/dashboard/wasit', [DashboardController::class, 'index'])->middleware('can:wasit')->name('dashboard.wasit');
+    Route::get('/dashboard/ketua', [DashboardController::class, 'index'])
+        ->middleware('can:ketua')
+        ->name('dashboard.ketua');
 
+    Route::get('/dashboard/manager', [DashboardController::class, 'index'])
+        ->middleware('can:manager')
+        ->name('dashboard.manager');
+
+    Route::get('/dashboard/wasit', [DashboardController::class, 'index'])
+        ->middleware('can:wasit')
+        ->name('dashboard.wasit');
 });
 
 require __DIR__.'/match-summary.php';

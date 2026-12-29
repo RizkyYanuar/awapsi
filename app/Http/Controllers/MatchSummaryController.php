@@ -118,6 +118,62 @@ class MatchSummaryController extends Controller
         ));
     }
 
+    // Daftar arsip Match Summary
+    public function arsip(Request $request): View
+    {
+        $perPage = (int) $request->input('per_page', 10);
+
+        if (! in_array($perPage, [10, 25, 50], true)) {
+            $perPage = 10;
+        }
+
+        $search = trim($request->input('search', ''));
+        $tanggalDari = $request->input('tanggal_dari');
+        $tanggalSampai = $request->input('tanggal_sampai');
+
+        $query = LaporanWasit::with([
+            'wasit.user',
+            'penugasan.suratTugas',
+        ])->where('status_laporan', 'Didokumentasikan');
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('wasit.user', function ($uq) use ($search) {
+                    $uq->where('name', 'like', "%{$search}%");
+                })->orWhereHas('penugasan.suratTugas', function ($sq) use ($search) {
+                    $sq->where('nama_pertandingan', 'like', "%{$search}%")
+                        ->orWhere('nomor_surat', 'like', "%{$search}%")
+                        ->orWhere('tempat_penugasan', 'like', "%{$search}%");
+                });
+            });
+        }
+
+        if ($tanggalDari) {
+            $query->whereHas('penugasan.suratTugas', function ($q) use ($tanggalDari) {
+                $q->whereDate('tanggal_mulai', '>=', $tanggalDari);
+            });
+        }
+
+        if ($tanggalSampai) {
+            $query->whereHas('penugasan.suratTugas', function ($q) use ($tanggalSampai) {
+                $q->whereDate('tanggal_mulai', '<=', $tanggalSampai);
+            });
+        }
+
+        $arsipList = $query
+            ->latest()
+            ->paginate($perPage)
+            ->withQueryString();
+
+        return view('match_summary.arsip', compact(
+            'arsipList',
+            'perPage',
+            'search',
+            'tanggalDari',
+            'tanggalSampai'
+        ));
+    }
+
     // Form pembuatan Match Summary
     public function create(Request $request): View|RedirectResponse
     {
@@ -236,10 +292,10 @@ class MatchSummaryController extends Controller
                 'skor_babak_kedua_a' => $skorBabak2A,
                 'skor_babak_kedua_b' => $skorBabak2B,
 
-                'skor_extra_time_a' => $validated['skor_extra_time_a'] ?? null,
-                'skor_extra_time_b' => $validated['skor_extra_time_b'] ?? null,
-                'skor_penalty_a' => $validated['skor_penalty_a'] ?? null,
-                'skor_penalty_b' => $validated['skor_penalty_b'] ?? null,
+                'skor_extra_time_a' => null,
+                'skor_extra_time_b' => null,
+                'skor_penalty_a' => null,
+                'skor_penalty_b' => null,
 
                 'skor_akhir_a' => $skorAkhirA,
                 'skor_akhir_b' => $skorAkhirB,
@@ -309,13 +365,11 @@ class MatchSummaryController extends Controller
             'fotoBukti',
         ]);
 
-        // Pastikan laporan milik Wasit yang login
         abort_unless(
             $laporan->wasit_id === $user->wasit?->id,
             403
         );
 
-        // Hanya Draft dan Perlu Revisi yang dapat diedit
         abort_unless(
             $laporan->bisaDiubahWasit(),
             403,
@@ -418,10 +472,10 @@ class MatchSummaryController extends Controller
                 'skor_babak_kedua_a' => $skorBabak2A,
                 'skor_babak_kedua_b' => $skorBabak2B,
 
-                'skor_extra_time_a' => $validated['skor_extra_time_a'] ?? null,
-                'skor_extra_time_b' => $validated['skor_extra_time_b'] ?? null,
-                'skor_penalty_a' => $validated['skor_penalty_a'] ?? null,
-                'skor_penalty_b' => $validated['skor_penalty_b'] ?? null,
+                'skor_extra_time_a' => null,
+                'skor_extra_time_b' => null,
+                'skor_penalty_a' => null,
+                'skor_penalty_b' => null,
 
                 'skor_akhir_a' => $skorAkhirA,
                 'skor_akhir_b' => $skorAkhirB,
@@ -440,7 +494,7 @@ class MatchSummaryController extends Controller
                     : null,
             ]);
 
-           // Perbarui data kartu pemain
+            // Perbarui data kartu pemain
             $laporan->kartuPertandingan()->delete();
 
             $this->syncEvents($laporan, $validated);
@@ -534,11 +588,6 @@ class MatchSummaryController extends Controller
             'skor_babak_kedua_a' => ['required', 'integer', 'min:0', 'max:50'],
             'skor_babak_kedua_b' => ['required', 'integer', 'min:0', 'max:50'],
 
-            'skor_extra_time_a' => ['nullable', 'integer', 'min:0', 'max:50'],
-            'skor_extra_time_b' => ['nullable', 'integer', 'min:0', 'max:50'],
-            'skor_penalty_a' => ['nullable', 'integer', 'min:0', 'max:50'],
-            'skor_penalty_b' => ['nullable', 'integer', 'min:0', 'max:50'],
-
             'tambahan_waktu_babak_1' => ['nullable', 'integer', 'min:0', 'max:30'],
             'tambahan_waktu_babak_2' => ['nullable', 'integer', 'min:0', 'max:30'],
 
@@ -549,15 +598,6 @@ class MatchSummaryController extends Controller
 
             'bukti_foto' => ['nullable', 'array'],
             'bukti_foto.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-
-            'gol' => ['nullable', 'array'],
-            'gol.*.nama_tim' => ['required_with:gol', 'string', 'max:150'],
-            'gol.*.nama_pencetak_gol' => ['nullable', 'string', 'max:150'],
-            'gol.*.menit' => ['required_with:gol', 'integer', 'min:1', 'max:150'],
-            'gol.*.jenis_gol' => [
-                'required_with:gol',
-                Rule::in(['Normal', 'Penalti', 'Bunuh Diri']),
-            ],
 
             'kartu' => ['nullable', 'array'],
             'kartu.*.nama_pemain' => ['required_with:kartu', 'string', 'max:150'],
@@ -572,23 +612,9 @@ class MatchSummaryController extends Controller
         ]);
     }
 
-    // Menyimpan detail gol dan kartu pertandingan
+    // Menyimpan kartu pertandingan
     private function syncEvents(LaporanWasit $laporan, array $validated): void
     {
-        foreach ($validated['gol'] ?? [] as $gol) {
-            if (empty($gol['nama_tim']) || empty($gol['menit'])) {
-                continue;
-            }
-
-            DetailGol::create([
-                'laporan_wasit_id' => $laporan->id,
-                'nama_tim' => $gol['nama_tim'],
-                'nama_pencetak_gol' => $gol['nama_pencetak_gol'] ?? null,
-                'menit' => $gol['menit'],
-                'jenis_gol' => $gol['jenis_gol'] ?? 'Normal',
-            ]);
-        }
-
         foreach ($validated['kartu'] ?? [] as $kartu) {
             if (
                 empty($kartu['nama_pemain'])

@@ -90,14 +90,16 @@
         @endcan
 
         @can('kelola-laporan')
-            <a href="{{ route('arsip.surat') }}" title="Arsip Surat Tugas"
-               class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded transition {{ request()->routeIs('arsip.surat') ? 'bg-white/15 text-white font-semibold border-l-2 border-[#D4A017]' : 'text-emerald-100/80 hover:bg-white/10 hover:text-white' }}">
-                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="21 8 21 21 3 21 3 8" />
-                    <rect x="1" y="3" width="22" height="5" rx="1" />
-                    <line x1="10" y1="12" x2="14" y2="12" />
+            <a href="{{ route('match-summary.arsip') }}"
+            title="Arsip Match Summary"
+            class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded transition {{ request()->routeIs('match-summary.arsip') ? 'bg-white/15 text-white font-semibold border-l-2 border-[#D4A017]' : 'text-emerald-100/80 hover:bg-white/10 hover:text-white' }}">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="1.75"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 7h16v13H4z" />
+                    <path d="M2 4h20v3H2zM9 11h6" />
                 </svg>
-                <span class="sidebar-label truncate">Arsip Surat Tugas</span>
+                <span class="sidebar-label truncate">Arsip Match Summary</span>
             </a>
         @endcan
 

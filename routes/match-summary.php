@@ -17,5 +17,11 @@ Route::middleware(['auth', 'can:pengguna-aktif', 'role:ketua,manager,wasit'])
         });
 
         Route::get('/', 'index')->name('index');
+
+
+        Route::middleware('role:ketua,manager')
+            ->get('/arsip', 'arsip')
+            ->name('arsip');
+
         Route::get('/{laporan}', 'show')->name('show');
     });

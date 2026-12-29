@@ -13,7 +13,9 @@ class AuthController extends Controller
     public function showLogin(): View|RedirectResponse
     {
         if (Auth::check()) {
-            return redirect()->route($this->dashboardRoute(Auth::user()));
+            return redirect()->route(
+                $this->dashboardRoute(Auth::user())
+            );
         }
 
         return view('auth.login');
@@ -21,6 +23,13 @@ class AuthController extends Controller
 
     public function login(Request $request): RedirectResponse
     {
+        // Jika pengguna sudah login, langsung arahkan ke dashboard
+        if (Auth::check()) {
+            return redirect()->route(
+                $this->dashboardRoute(Auth::user())
+            );
+        }
+
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
@@ -32,6 +41,7 @@ class AuthController extends Controller
 
         $user = User::where('email', $credentials['email'])->first();
 
+        // Periksa status akun
         if ($user && ! $user->isAktif()) {
             return back()
                 ->withInput($request->only('email'))
@@ -40,6 +50,7 @@ class AuthController extends Controller
                 ]);
         }
 
+        // Proses autentikasi
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()
                 ->withInput($request->only('email'))
@@ -48,12 +59,26 @@ class AuthController extends Controller
                 ]);
         }
 
+        // Perbarui session setelah login
         $request->session()->regenerate();
 
         $user = Auth::user();
 
-        return redirect()->intended(
-            route($this->dashboardRoute($user))
+        // Pastikan akun aktif
+        if (! $user->isAktif()) {
+            Auth::logout();
+
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')
+                ->withErrors([
+                    'email' => 'Akun Anda berstatus nonaktif. Silakan hubungi Ketua AWAPSI.'
+                ]);
+        }
+
+        return redirect()->route(
+            $this->dashboardRoute($user)
         );
     }
 
@@ -74,7 +99,7 @@ class AuthController extends Controller
             'ketua' => 'dashboard.ketua',
             'manager' => 'dashboard.manager',
             'wasit' => 'dashboard.wasit',
-            default => 'login',
+            default => abort(403, 'Role pengguna tidak dikenali.')
         };
     }
 }
