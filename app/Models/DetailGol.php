@@ -14,11 +14,9 @@ class DetailGol extends Model
         'nama_tim',
         'nama_pencetak_gol',
         'menit',
-        'detik',
-        'jenis_gol',
     ];
 
-    public function laporanWasit(): BelongsTo
+    public function laporanWasit()
     {
         return $this->belongsTo(LaporanWasit::class);
     }

@@ -54,37 +54,22 @@ class LaporanWasit extends Model
         ];
     }
 
-    public function penugasan(): BelongsTo
+    public function penugasan()
     {
         return $this->belongsTo(Penugasan::class);
     }
 
-    public function pertandingan(): BelongsTo
-    {
-        return $this->belongsTo(Pertandingan::class);
-    }
-
-    public function wasit(): BelongsTo
-    {
-        return $this->belongsTo(Wasit::class);
-    }
-
-    public function reviewer(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'reviewed_by');
-    }
-
-    public function detailGol(): HasMany
+    public function detailGol()
     {
         return $this->hasMany(DetailGol::class)->orderBy('menit');
     }
 
-    public function kartuPertandingan(): HasMany
+    public function kartuPertandingan()
     {
         return $this->hasMany(KartuPertandingan::class)->orderBy('menit');
     }
 
-    public function fotoBukti(): HasMany
+    public function fotoBukti()
     {
         return $this->hasMany(FotoMatchSummary::class);
     }

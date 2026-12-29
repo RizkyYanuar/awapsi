@@ -19,7 +19,7 @@ class KartuPertandingan extends Model
         'alasan',
     ];
 
-    public function laporanWasit(): BelongsTo
+    public function laporanWasit()
     {
         return $this->belongsTo(LaporanWasit::class);
     }
