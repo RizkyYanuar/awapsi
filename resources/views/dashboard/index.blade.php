@@ -17,7 +17,7 @@
                     <a href="{{ route('verifikasi.index') }}" class="btn-primary py-1 px-2.5 text-xs">Verifikasi Surat ({{ $stats['menunggu_verifikasi'] }})</a>
                 </div>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[#E2E8F0]">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-px bg-[#E2E8F0]">
                 <div class="bg-white p-3.5 sm:p-4">
                     <div class="text-xs text-[#64748B]">Total Wasit</div>
                     <div class="text-xl font-bold text-[#172B21] tabular-nums mt-1">{{ $stats['total_wasit'] }}</div>
@@ -33,6 +33,10 @@
                 <div class="bg-white p-3.5 sm:p-4">
                     <div class="text-xs text-[#64748B]">Surat Terbit</div>
                     <div class="text-xl font-bold text-[#172B21] tabular-nums mt-1">{{ $stats['surat_terbit'] }}</div>
+                </div>
+                <div class="bg-white p-3.5 sm:p-4 col-span-2 sm:col-span-1">
+                    <div class="text-xs text-[#64748B]">Penugasan Resmi</div>
+                    <div class="text-xl font-bold text-[#172B21] tabular-nums mt-1">{{ $stats['total_penugasan'] }}</div>
                 </div>
 
             </div>
@@ -116,7 +120,7 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="aw-panel overflow-hidden">
                 <div class="px-4 py-3 border-b border-[#E2E8F0] flex items-center justify-between">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-[#475569]">Surat Tugas Terbaru</h3>
@@ -157,6 +161,22 @@
                     @endforelse
                 </div>
             </div>
+            <div class="aw-panel overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-[#172B21]">Jadwal Pertandingan</h2>
+                    <a href="{{ route('arsip.surat', ['status' => 'Terbit']) }}" class="btn-tertiary">Semua</a>
+                </div>
+                <div class="divide-y divide-[#F1F5F9] text-xs">
+                    @forelse($jadwal as $item)
+                        <a class="block px-5 py-3 hover:bg-[#F8FAF8]" href="{{ route('verifikasi.show', $item) }}">
+                            <div class="font-semibold text-[#172B21] truncate">{{ $item->nama_pertandingan }}</div>
+                            <div class="text-[#64748B] mt-0.5">{{ $item->tanggal_mulai?->format('d M Y') }} · {{ $item->tempat_penugasan }}</div>
+                        </a>
+                    @empty
+                        <div class="p-5 text-[#64748B]">Belum ada jadwal pertandingan.</div>
+                    @endforelse
+                </div>
+            </div>
 
         </div>
     @endcan
@@ -170,16 +190,16 @@
                     <a href="{{ route('surat-tugas.create') }}" class="btn-primary py-1 px-2.5 text-xs">+ Buat Surat Tugas</a>
                 </div>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[#E2E8F0]">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-px bg-[#E2E8F0]">
                 <div class="bg-white p-3.5 sm:p-4"><div class="text-xs text-[#64748B]">Draft</div><div class="text-xl font-bold text-[#172B21] tabular-nums mt-1">{{ $stats['draft_surat'] }}</div></div>
                 <div class="bg-white p-3.5 sm:p-4"><div class="text-xs text-[#64748B]">Diajukan</div><div class="text-xl font-bold text-[#D4A017] tabular-nums mt-1">{{ $stats['menunggu_verifikasi'] }}</div></div>
                 <div class="bg-white p-3.5 sm:p-4"><div class="text-xs text-[#64748B]">Perlu Revisi</div><div class="text-xl font-bold text-rose-700 tabular-nums mt-1">{{ $stats['perlu_revisi'] }}</div></div>
                 <div class="bg-white p-3.5 sm:p-4"><div class="text-xs text-[#64748B]">Surat Terbit</div><div class="text-xl font-bold text-[#172B21] tabular-nums mt-1">{{ $stats['surat_terbit'] }}</div></div>
-
+                <div class="bg-white p-3.5 sm:p-4"><div class="text-xs text-[#64748B]">Penugasan Resmi</div><div class="text-xl font-bold text-[#172B21] tabular-nums mt-1">{{ $stats['total_penugasan'] }}</div></div>
             </div>
         </div>
 
-        <div class="grid grid-cols-1  gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="aw-panel overflow-hidden">
                 <div class="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
                     <h2 class="text-sm font-bold text-[#172B21]">Surat Tugas Terbaru</h2>
@@ -202,7 +222,22 @@
                     @endforelse
                 </div>
             </div>
-
+            <div class="aw-panel overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-[#172B21]">Surat Perlu Revisi</h2>
+                    <a href="{{ route('surat-tugas.index', ['status' => 'Perlu Revisi']) }}" class="btn-tertiary">Semua</a>
+                </div>
+                <div class="divide-y divide-[#F1F5F9] text-xs">
+                    @forelse($revisi as $item)
+                        <a class="block px-5 py-3 hover:bg-[#F8FAF8]" href="{{ route('surat-tugas.edit', $item) }}">
+                            <div class="font-semibold text-[#172B21] truncate">{{ $item->nama_pertandingan }}</div>
+                            <div class="text-[#64748B] mt-0.5">{{ $item->tanggal_mulai?->format('d M Y') }} · {{ $item->tempat_penugasan }}</div>
+                        </a>
+                    @empty
+                        <div class="p-5 text-[#64748B]">Tidak ada surat yang perlu direvisi.</div>
+                    @endforelse
+                </div>
+            </div>
         </div>
 
         <div class="aw-panel overflow-hidden">

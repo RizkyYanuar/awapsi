@@ -10,10 +10,22 @@ class NotifikasiController extends Controller
 {
     public function index(Request $request): View
     {
-        $notifikasi = $request->user()->notifications()->paginate(10);
-        $belumDibaca = $request->user()->unreadNotifications()->count();
+        $perPage = $this->resolvePerPage($request);
+        $search = $this->resolveSearch($request);
+        $notifications = $request->user()->notifications()
+            ->when($search !== null, fn ($query) => $query->where(function ($filter) use ($search) {
+                $filter->where('data->judul', 'like', "%{$search}%")
+                    ->orWhere('data->pesan', 'like', "%{$search}%");
+            }))->paginate($perPage)->withQueryString();
 
-        return view('notifikasi.index', compact('notifikasi', 'belumDibaca'));
+        return view('notifikasi.index', compact('notifications', 'perPage'));
+    }
+
+    public function bacaSemua(Request $request): RedirectResponse
+    {
+        $request->user()->unreadNotifications()->update(['read_at' => now()]);
+
+        return back();
     }
 
     public function baca(Request $request, string $id): RedirectResponse

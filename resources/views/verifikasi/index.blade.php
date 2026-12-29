@@ -1,47 +1,56 @@
 @extends('layouts.app')
-@section('title', 'Verifikasi Surat')
-@section('page-title', 'Verifikasi Surat')
+
+@section('title', 'Verifikasi Surat Tugas')
+@section('page-title', 'Verifikasi Surat Tugas')
+
+@section('breadcrumb')
+    <span>/</span>
+    <span class="text-[#172B21] font-medium">Verifikasi Surat</span>
+@endsection
+
 @section('content')
-<section class="aw-panel overflow-hidden">
-    <div class="px-5 py-4">
-    <h1 class="font-bold text-sm">Menunggu pemeriksaan ({{ $suratList->total() }})</h1>
-    </div>
-    <div class="overflow-x-auto">
-        <table class="aw-table">
-            <thead>
-                <tr>
-                    <th>Surat tugas</th>
-                    <th>Jadwal dan lokasi</th>
-                    <th>Pengaju</th>
-                    <th>Status</th>
-                    <th>Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($suratList as $surat)
+<div class="space-y-4">
+    <x-table-toolbar
+        :action="route('verifikasi.index')"
+        search-placeholder="Cari nama pertandingan, tempat, pembuat, atau wasit..."
+        :per-page="$perPage ?? 10"
+    />
+
+    <div class="aw-panel overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-[#E2E8F0]">
+            <h2 class="text-sm font-bold text-[#172B21]">Pengajuan Menunggu Verifikasi</h2>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="aw-table">
+                <thead>
                     <tr>
-                        <td class="min-w-44">
-                            <div class="font-semibold text-[#172B21]">{{ $surat->nama_pertandingan }}</div>
-                            <div class="mt-1 text-xs text-slate-500">{{ $surat->nomor_surat ?? 'Belum bernomor' }}</div>
-                        </td>
-                        <td class="min-w-40">
-                            @include('surat_tugas.jadwal')
-                            <div class="mt-1 text-xs text-slate-500">{{ $surat->tempat_penugasan }}</div>
-                        </td>
-                        <td>{{ $surat->pembuat->name }} · {{ $surat->penugasan_count }} wasit</td>
-                        <td><x-status-badge :status="$surat->status_surat" /></td>
-                        <td>
-                            <div class="flex flex-wrap items-center gap-2 min-w-36 text-xs">
-                                <a href="{{ route('verifikasi.show', $surat) }}" class="btn-primary">Periksa Surat</a>
-                            </div>
-                        </td>
+                        <th>Tanggal</th>
+                        <th>Pertandingan / Kegiatan</th>
+                        <th>Tempat</th>
+                        <th>Pembuat</th>
+                        <th>Status</th>
+                        <th class="text-right">Aksi</th>
                     </tr>
-                @empty
-                    <tr><td colspan="5"><x-empty-state title="Tidak ada surat yang menunggu pemeriksaan." /></td></tr>
-                @endforelse
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @forelse($suratMenunggu as $surat)
+                        <tr>
+                            <td class="whitespace-nowrap text-xs text-[#64748B]">{{ $surat->tanggal_pembuatan->format('d M Y') }}</td>
+                            <td class="font-semibold text-[#172B21]">{{ $surat->nama_pertandingan ?? $surat->tujuan_penugasan }}</td>
+                            <td class="text-xs text-[#64748B]">{{ $surat->tempat_penugasan }}</td>
+                            <td class="text-xs">{{ $surat->pembuat?->name }}</td>
+                            <td class="whitespace-nowrap"><x-status-badge :status="$surat->status_surat" /></td>
+                            <td class="text-right whitespace-nowrap">
+                                <a href="{{ route('verifikasi.show', $surat) }}" class="btn-primary py-1 px-2.5 text-xs">Periksa</a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6"><x-empty-state :title="request()->filled('q') ? 'Tidak ada data yang sesuai dengan pencarian.' : 'Belum ada data yang tersedia.'" :description="request()->filled('q') ? 'Ubah kata kunci pencarian.' : 'Seluruh pengajuan surat tugas telah diperiksa.'" /></td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        <x-pagination-footer :paginator="$suratMenunggu" />
     </div>
-    <x-pagination-footer :paginator="$suratList" />
-</section>
+</div>
 @endsection

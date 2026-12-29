@@ -1,36 +1,56 @@
 @extends('layouts.app')
+
 @section('title', 'Notifikasi')
-@section('page-title', 'Notifikasi')
+@section('page-title', 'Pusat Notifikasi')
+
+@section('breadcrumb')
+    <span>/</span>
+    <span class="text-slate-800">Notifikasi</span>
+@endsection
+
 @section('content')
-<section class="aw-panel p-4 sm:p-6">
-    <h1 class="text-sm font-bold">Notifikasi ({{ $belumDibaca }} belum dibaca)</h1>
-    <div class="mt-3 divide-y divide-slate-200">
-        @forelse($notifikasi as $item)
-            <div class="flex flex-wrap items-center justify-between gap-3 py-4 text-sm">
-                <div class="min-w-0 break-words">
-                    <h2 class="font-semibold">{{ $item->data['judul'] ?? 'Notifikasi' }}</h2>
-                    <p>{{ $item->data['pesan'] ?? '' }}</p>
-                    <p class="mt-1 text-xs text-slate-600">
-                        {{ $item->created_at->locale('id')->translatedFormat('d F Y, H:i') }}
-                        @if(auth()->user()->isWasit() && ($item->data['kategori'] ?? '') === 'surat_terbit')
-                    <a class="btn-primary" href="{{ route('surat-tugas.saya') }}">Surat Tugas Saya</a>
-                @endif
-                @if(!$item->read_at)
-                            <strong class="text-green-800"> · Belum dibaca</strong>
-                        @endif
-                    </p>
-                </div>
-                @if(!$item->read_at || !empty($item->data['url']))
-                    <form action="{{ route('notifikasi.baca', $item->id) }}" method="POST">
-                        @csrf
-                        <button class="btn-secondary" type="submit">{{ !empty($item->data['url']) ? 'Buka Surat' : 'Tandai Dibaca' }}</button>
-                    </form>
-                @endif
-            </div>
-        @empty
-            <p class="py-4">Belum ada notifikasi.</p>
-        @endforelse
+<div class="max-w-4xl space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <p class="text-xs text-[#64748B]">Pembaruan status surat tugas secara otomatis.</p>
+        <form method="POST" action="{{ route('notifikasi.read-all') }}">
+            @csrf
+            <button type="submit" class="btn-secondary w-full sm:w-auto">Tandai Semua Dibaca</button>
+        </form>
     </div>
-    {{ $notifikasi->links() }}
-</section>
+
+    <x-table-toolbar
+        :action="route('notifikasi.index')"
+        search-placeholder="Cari judul atau isi notifikasi..."
+        :per-page="$perPage ?? 10"
+    />
+
+    <div class="aw-panel overflow-hidden">
+        <div class="divide-y divide-[#F1F5F9]">
+            @forelse($notifications as $n)
+                <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 {{ $n->read_at ? 'bg-white' : 'bg-emerald-50/40' }}">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            @if(!$n->read_at)
+                                <span class="w-2 h-2 rounded-full bg-[#166534] shrink-0"></span>
+                            @endif
+                            <p class="text-sm font-semibold text-[#172B21]">{{ $n->data['judul'] ?? 'Notifikasi' }}</p>
+                        </div>
+                        <p class="text-xs text-[#64748B] mt-0.5">{{ $n->data['pesan'] ?? '' }}</p>
+                        <p class="text-[11px] text-[#64748B] mt-1">{{ $n->created_at->diffForHumans() }}</p>
+                    </div>
+                    @if(auth()->user()->isWasit() && ($n->data['kategori'] ?? '') === 'surat_terbit')
+                    <a href="{{ route('surat-tugas.saya') }}" class="btn-tertiary">Surat Tugas Saya</a>
+                @endif
+                <form method="POST" action="{{ route('notifikasi.baca', $n->id) }}" class="shrink-0">
+                        @csrf
+                        <button type="submit" class="btn-primary w-full sm:w-auto">{{ !empty($n->data['url']) ? 'Buka Surat' : 'Tandai Dibaca' }}</button>
+                    </form>
+                </div>
+            @empty
+                <div class="p-6"><x-empty-state :title="request()->filled('q') ? 'Tidak ada data yang sesuai dengan pencarian.' : 'Belum ada data yang tersedia.'" :description="request()->filled('q') ? 'Ubah kata kunci pencarian notifikasi.' : 'Anda tidak memiliki notifikasi saat ini.'" /></div>
+            @endforelse
+        </div>
+        <x-pagination-footer :paginator="$notifications" />
+    </div>
+</div>
 @endsection
