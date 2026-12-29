@@ -76,7 +76,10 @@
 
         <div class="flex flex-col-reverse sm:flex-row sm:flex-wrap sm:items-center sm:justify-end gap-2.5 pt-4 border-t border-[#E2E8F0]">
             <a href="{{ $suratTugas ? route('surat-tugas.show', $suratTugas) : route('surat-tugas.index') }}" class="btn-secondary w-full sm:w-auto">Batal</a>
-            <button type="submit" id="simpan" disabled name="aksi" value="draft" class="btn-primary disabled:opacity-50 w-full sm:w-auto">{{ $suratTugas ? 'Simpan Perubahan' : 'Simpan sebagai Draft' }}</button>
+            <button type="submit" id="simpan" disabled name="aksi" value="draft" class="btn-secondary disabled:opacity-50 w-full sm:w-auto">{{ $suratTugas ? 'Simpan Perubahan' : 'Simpan sebagai Draft' }}</button>
+            <button type="submit" id="ajukan" disabled name="aksi" value="ajukan"
+                onclick="return confirm('Simpan dan ajukan surat kepada Ketua? Surat tidak dapat diubah selama pemeriksaan.')"
+                class="btn-primary disabled:opacity-50 w-full sm:w-auto">Simpan dan Ajukan ke Ketua</button>
         </div>
     </form>
 </div>
@@ -88,6 +91,7 @@
     const selesai = document.getElementById('tanggal_selesai');
     const pesan = document.getElementById('nb-tanggal');
     const daftar = document.getElementById('penugasan-container');
+    const ajukan = document.getElementById('ajukan');
     const simpan = document.getElementById('simpan');
     const tambah = document.getElementById('tambah');
     let indeks = daftar.children.length;
@@ -121,7 +125,7 @@
         permintaan?.abort();
         const kontrol = permintaan = new AbortController();
         selesai.min = mulai.value;
-        simpan.disabled = tambah.disabled = true;
+        simpan.disabled = ajukan.disabled = tambah.disabled = true;
         pesan.hidden = false;
         daftar.querySelectorAll('.wasit-select').forEach(el => {
             el.dataset.selected = el.value || el.dataset.selected;
@@ -154,7 +158,7 @@
                 el.dataset.selected = '';
                 el.disabled = !ada;
             });
-            simpan.disabled = tambah.disabled = !ada;
+            simpan.disabled = ajukan.disabled = tambah.disabled = !ada;
             pesan.hidden = ada;
             if (!ada) pesan.textContent = 'Tidak ada wasit yang tersedia pada tanggal tersebut.';
         } catch {

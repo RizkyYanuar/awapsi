@@ -20,7 +20,7 @@ class SuratTugasController extends Controller
     {
         Gate::authorize('viewAny', SuratTugas::class);
         $q = trim($request->string('q')->value());
-        $suratList = SuratTugas::whereIn('status_surat', ['Draft', 'Perlu Revisi'])
+        $suratList = SuratTugas::whereIn('status_surat', ['Draft', 'Perlu Revisi', 'Diajukan'])
             ->withCount('penugasan')
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($filter) use ($q) {
@@ -91,12 +91,10 @@ class SuratTugasController extends Controller
     private function simpan(StoreSuratTugasRequest $request, SuratTugas $surat): RedirectResponse
     {
         $data = $request->validated();
-        if (($data['aksi'] ?? 'draft') !== 'draft') {
-            return back()->withInput()->withErrors(['aksi' => 'Pengajuan surat belum tersedia.']);
-        }
+        $ajukan = ($data['aksi'] ?? 'draft') === 'ajukan';
 
         $baru = ! $surat->exists;
-        DB::transaction(function () use ($surat, $data, $baru) {
+        DB::transaction(function () use ($surat, $data, $baru, $ajukan) {
             if (! $baru) {
                 $surat = SuratTugas::lockForUpdate()->findOrFail($surat->id);
                 Gate::authorize('update', $surat);
@@ -130,11 +128,30 @@ class SuratTugasController extends Controller
                 );
             }
 
-            return $surat;
+            if ($ajukan) {
+                $this->service->ajukan($surat);
+            }
         });
+
+        if ($ajukan) {
+            return $this->setelahPengajuan($surat);
+        }
 
         return redirect()->route('surat-tugas.show', $surat)
             ->with('success', $baru ? 'Draft surat penugasan berhasil disimpan.' : 'Perubahan surat berhasil disimpan.');
+    }
+
+    public function ajukan(SuratTugas $suratTugas): RedirectResponse
+    {
+        $this->service->ajukan($suratTugas);
+
+        return $this->setelahPengajuan($suratTugas);
+    }
+
+    private function setelahPengajuan(SuratTugas $surat): RedirectResponse
+    {
+        return redirect()->route('surat-tugas.show', $surat)
+            ->with('success', 'Surat diajukan. Ketua telah menerima notifikasi untuk memeriksa surat.');
     }
 
     public function destroy(SuratTugas $suratTugas): RedirectResponse

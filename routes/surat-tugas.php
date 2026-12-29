@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\SuratTugasController;
+use App\Http\Controllers\VerifikasiSuratController;
+use App\Http\Controllers\NotifikasiController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'can:pengguna-aktif', 'can:manager'])
@@ -14,4 +16,17 @@ Route::middleware(['auth', 'can:pengguna-aktif', 'can:manager'])
         Route::get('/{suratTugas}/edit', 'edit')->whereNumber('suratTugas')->name('edit');
         Route::put('/{suratTugas}', 'update')->whereNumber('suratTugas')->name('update');
         Route::delete('/{suratTugas}', 'destroy')->whereNumber('suratTugas')->name('destroy');
+        Route::post('/{suratTugas}/ajukan', 'ajukan')->whereNumber('suratTugas')->name('ajukan');
     });
+
+Route::middleware(['auth', 'can:pengguna-aktif'])->group(function () {
+    Route::middleware('can:ketua')->prefix('verifikasi')->name('verifikasi.')
+        ->controller(VerifikasiSuratController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{suratTugas}', 'show')->whereNumber('suratTugas')->name('show');
+        });
+
+    Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi.index');
+    Route::post('/notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])
+        ->whereUuid('id')->name('notifikasi.baca');
+});

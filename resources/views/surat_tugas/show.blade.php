@@ -2,7 +2,11 @@
 @section('title', 'Detail Surat Penugasan')
 @section('page-title', 'Detail Surat Penugasan')
 @section('breadcrumb')
+    @if(isset($pemeriksaan))
+        / <a href="{{ route('verifikasi.index') }}">Verifikasi</a> / Detail
+    @else
     / <a href="{{ route('surat-tugas.index') }}">Surat Penugasan</a> / Detail
+    @endif
 @endsection
 @section('content')
 <article class="max-w-5xl rounded-xl bg-white border border-slate-200 p-4 sm:p-6 space-y-5 text-sm break-words">
@@ -36,8 +40,12 @@
         </section>
     @endforeach
     <div class="flex flex-wrap items-center gap-3">
-        <a class="btn-secondary" href="{{ route('surat-tugas.index') }}">Kembali ke daftar</a>
-        @include('surat_tugas.aksi')
+        @if(isset($pemeriksaan))
+            <a class="btn-secondary" href="{{ route('verifikasi.index') }}">Kembali ke antrean</a>
+        @else
+            <a class="btn-secondary" href="{{ route('surat-tugas.index') }}">Kembali ke daftar</a>
+            @include('surat_tugas.aksi')
+        @endif
     </div>
 </article>
 @endsection
